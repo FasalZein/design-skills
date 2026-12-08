@@ -30,14 +30,15 @@ OUT=$(while IFS= read -r f; do
       | if $i == null then "" else .[$i:] | (.[0] |= sub("^" + name + ":";""))
         | .[0:1] + (.[1:] | until(length==0 or (.[0]|test("^[A-Z]+:")); .[1:]) as $rest | .[0:(length-($rest|length))]) | join("\n") end;
     def utext: .message.content | if type=="string" then . else ([.[]? | select(.type=="text") | .text] | join("\n")) end;
-    (map(select(.customType=="pi-subagents_launch_metadata"))[0].data // {}) as $m
+    # The last launch metadata: a resume writes its own entry and can set a new timeout (pi-subagents resume-service.ts).
+    (map(select(.customType=="pi-subagents_launch_metadata")) | last | .data // {}) as $m
     | (($m.timeout // null) | if type=="number" then . elif type=="string" then (tonumber? // null) else null end) as $to
     | (($m.timeoutWarnThreshold // null) | if type=="string" and test("^[0-9.]+%$") then (rtrimstr("%")|tonumber/100)
         elif type=="number" then (if . > 1 then ./100 else . end) else null end) as $thr
     | ([ .[] | .timestamp? // empty | select(type=="string") ] | last) as $tl
     | ([ .[] | select(.type=="message" and .message.role=="user") ]) as $users
     | ($users | any(utext | contains($wrap))) as $wrapped
-    | ([ $users[] | select(utext | contains($wrap) | not) | .timestamp | select(type=="string") ] | last) as $seg
+    | ([ $users[] | .timestamp | select(type=="string") ] | last) as $seg
     | ([ .[] | select(.type=="message" and .message.role=="assistant") | .message.content[]? | select(.type=="text") | .text ]
        | map(select(test("(^|\n)RESULT:"))) | last // "") as $final
     | ($final | capture("(^|\n)ARTIFACT:\\s*(?<p>/[^\n]*?)\\s*(\n|$)")?.p // "") as $art

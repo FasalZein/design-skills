@@ -99,12 +99,14 @@ while read -r f; do
     | ([ ok_results[] | text_of | split("\n") as $l | range(0; ($l|length)-1) as $i
          | select(($l[$i]|test("^name: *[A-Za-z0-9._-]+ *$")) and ($l[$i+1]|test("^description:")))
          | $l[$i] | sub("^name: *";"") | sub(" *$";"") ]) as $pair
-    # The folder of the SKILL.md path names the skill only when the result holds no "name:" line of another skill
-    # (a skill folder can differ from its frontmatter name).
+    # The folder of the SKILL.md path names the skill unless the frontmatter before the first heading of the result names
+    # another skill (the heading belongs to that file; a skill folder can differ from its frontmatter name). A "name:"
+    # line after the heading is other output in the same result and does not decide.
     | ([ ok_results[] | (text_of) as $t | select($t | holds_section)
-         | ([ $t | scan("(?m)^name: *([A-Za-z0-9._-]+) *$") | .[0] ] | unique) as $named
+         | ($t | split("\n") | map(sub("^[0-9]+[:-]";"")) | ((map(test("^#{2,6} \\S")) | index(true)) // length) as $h
+            | [ .[0:$h][] | select(test("^name: *[A-Za-z0-9._-]+ *$")) | sub("^name: *";"") | sub(" *$";"") ] | last) as $named
          | ($argsById[.message.toolCallId] // "") | [scan("(?:^|/)([A-Za-z0-9._-]+)/SKILL\\.md") | .[0]] | unique
-         | select(length==1) | .[0] | select(. as $d | ($named | length) == 0 or ($named | index($d))) ]) as $sec
+         | select(length==1) | .[0] | select(. as $d | $named == null or $named == $d) ]) as $sec
     # An owner /skill:name command: a custom_message of customType "skill".
     | ([ .[] | select(.type=="custom_message" and .customType=="skill") | .details.skills[]?.name | select(type=="string") ]) as $owner
     # An injected skill: a line that opens <skill name="x"> in a user message, closed by a later </skill> line.

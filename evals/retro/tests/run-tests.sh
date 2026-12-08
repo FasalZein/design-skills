@@ -301,6 +301,21 @@ rec() { jq -cn --argjson d "$1" '{type:"custom",customType:"design-routing",time
   res t1 $'---\nname: break-ui\ndescription: d\n---'; call t2 read '{"path":"/home/u/skills/alpha/SKILL.md"}'
   res t2 $'---\nname: alpha\ndescription: d\n---'
   say $'RESULT: DONE\nPASSES:\nbreak-ui (+ fix) -> applied: wrapped long names\nalpha / kappa -> applied: grid and copy'; } > "$WORK/s3/s9-names.jsonl"
+# Closure review: a section read keeps its folder name when another skill's frontmatter comes after the heading
+# (other output in the same result); s8 still drops the folder when the frontmatter before the heading names another.
+{ meta "s10 section then frontmatter"; user "brief"; call t1 codemode '{"code":"await tools.read({path:\"/home/u/skills/alpha/SKILL.md\"})"}'
+  res t1 $'## Grid\nuse an 8px grid\n---\nname: core\ndescription: browser guide\n---'; say "RESULT: DONE"; } > "$WORK/s3/s10-section.jsonl"
+# Injected skills count for rows_loaded and claim_notes_fixed: lambda is only injected, fired, flagged and applied.
+{ meta "s11 injected evidence"; user $'<skill name="lambda">\n# Lambda\n</skill>\nbrief'
+  rec '{"kind":"fact","toolCallId":"t1","tool":"write","path":"/a/x.tsx","facts":{"traces":[{"level":"Component","skill":"lambda"}]}}'
+  rec '{"kind":"fact","toolCallId":"t2","tool":"write","path":"/a/r.md","facts":{"report":{"path":"/a/r.md","flagged":["lambda"]}}}'
+  rec '{"kind":"note","noteKind":"claim","key":"k1"}'
+  say $'RESULT: DONE\nPASSES:\nlambda -> applied: focus order'; } > "$WORK/s3/s11-injected.jsonl"
+# Spec R8 in index.sh: "lambda / mu" names mu too, so the claim note on mu is not fixed (mu text never came back).
+{ meta "s12 joined entry"; user $'<skill name="lambda">\n# Lambda\n</skill>\nbrief'
+  rec '{"kind":"fact","toolCallId":"t2","tool":"write","path":"/a/r.md","facts":{"report":{"path":"/a/r.md","flagged":["mu"]}}}'
+  rec '{"kind":"note","noteKind":"claim","key":"k1"}'
+  say $'RESULT: DONE\nPASSES:\nlambda / mu -> applied: grid and copy'; } > "$WORK/s3/s12-joined.jsonl"
 PI_SESSIONS_DIR="$WORK/s3" bash "$RETRO/index.sh" "$WORK/s3.tsv" >"$WORK/s3.log" 2>&1 && ok "index on slice-3 fixtures exits 0" || { no "index on slice-3 fixtures"; cat "$WORK/s3.log"; }
 TSV="$WORK/s3.tsv"
 # Repair 1 (review of e9f75ea): owner and injected skills go to skills_injected; skills_returned stays tool results.
@@ -313,6 +328,10 @@ expect "s6 unclosed block" skills_injected ""
 expect "s7 error result" skills_returned ""
 expect "s7 error result" skill_count 0
 expect "s8 folder name" skills_returned real-name
+expect "s10 section then frontmatter" skills_returned "alpha,core"
+expect "s11 injected evidence" rows_loaded "Component:lambda"
+expect "s11 injected evidence" claim_notes_fixed 1
+expect "s12 joined entry" claim_notes_fixed 0
 expect "s3 json escaped" skills_returned delta
 expect "s4 context" skill_context epsilon
 expect "s4 context" skills_returned ""
@@ -350,13 +369,20 @@ mkdir -p "$WORK/clock"
 # (5 minutes after the follow-up) is what the harness clock measured (t8).
 { meta t7; user brief; say $'RESULT: PARTIAL (scope)\nnote: the time limit was near\nPASSES:\nbreak-ui -> n/a: no time-based data'; } > "$WORK/clock/t7-scope.jsonl"
 { meta t8; user brief; user "go on" 2026-12-08T11:00:00.000Z; say $'RESULT: PARTIAL (time, decision)' 2026-12-08T11:05:00.000Z; } > "$WORK/clock/t8-resumed.jsonl"
+# Closure review: a resume writes new launch metadata with a longer timeout (7200 s x 80% = 96 min); its segment
+# ends at 60 min, before that interrupt (t10). A not-run entry only in the report file the ARTIFACT line names (t11).
+{ meta t10; user brief
+  jq -cn '{type:"custom",customType:"pi-subagents_launch_metadata",timestamp:"2026-12-08T11:00:00.000Z",data:{agent:"design-builder",model:"m/ref",title:"t10",timeout:7200,timeoutWarnThreshold:"80%"}}'
+  user "go on" 2026-12-08T11:00:00.000Z; say $'RESULT: PARTIAL (time)' 2026-12-08T12:00:00.000Z; } > "$WORK/clock/t10-resume-timeout.jsonl"
+{ meta t11; user brief; call w1 write '{"path":"/home/u/r.md","content":"RESULT: DONE\nPASSES:\nbreak-ui -> not run: time\n"}'
+  say $'RESULT: DONE\nARTIFACT: /home/u/r.md'; } > "$WORK/clock/t11-artifact.jsonl"
 { meta t9 design; user brief; say "RESULT: PARTIAL (time)"; } > "$WORK/clock/t9-design.jsonl"
 PI_SESSIONS_DIR="$WORK/clock" bash "$RETRO/index.sh" "$WORK/clock.tsv" >/dev/null 2>&1
 PI_SESSIONS_DIR="$WORK/clock" bash "$RETRO/clock.sh" "$WORK/clock.tsv" >"$WORK/clock.log" 2>&1; st=$?
 [ "$st" -eq 0 ] && ok "clock exits 0" || { no "clock exit $st"; cat "$WORK/clock.log"; }
-grep -q '^time_stops_before_interrupt: 4 of 7 bounded design-builder runs$' "$WORK/clock.log" && ok "clock counts 4 of 7 (t1-t5, t7, t8 bounded)" || { no "clock count"; cat "$WORK/clock.log"; }
-grep -q '^  by RESULT PARTIAL (time): 2; by a not-run entry for time: 2 ' "$WORK/clock.log" && ok "clock routes 2 and 2" || no "clock routes: $(grep 'by RESULT' "$WORK/clock.log")"
-[ "$(grep '^TIME_STOP' "$WORK/clock.log" | awk -F'\t' '{print $4}' | sort | tr '\n' ' ')" = "./t1-result.jsonl ./t2-passes.jsonl ./t3-loaded.jsonl ./t8-resumed.jsonl " ] && ok "clock names the counted runs" || { no "clock TIME_STOP lines"; grep TIME_STOP "$WORK/clock.log"; }
+grep -q '^time_stops_before_interrupt: 6 of 9 bounded design-builder runs$' "$WORK/clock.log" && ok "clock counts 6 of 9 (t1-t5, t7, t8, t10, t11 bounded)" || { no "clock count"; cat "$WORK/clock.log"; }
+grep -q '^  by RESULT PARTIAL (time): 3; by a not-run entry for time: 3 ' "$WORK/clock.log" && ok "clock routes 3 and 3" || no "clock routes: $(grep 'by RESULT' "$WORK/clock.log")"
+[ "$(grep '^TIME_STOP' "$WORK/clock.log" | awk -F'\t' '{print $4}' | sort | tr '\n' ' ')" = "./t1-result.jsonl ./t10-resume-timeout.jsonl ./t11-artifact.jsonl ./t2-passes.jsonl ./t3-loaded.jsonl ./t8-resumed.jsonl " ] && ok "clock names the counted runs" || { no "clock TIME_STOP lines"; grep TIME_STOP "$WORK/clock.log"; }
 ! grep -q 'guess\|loaded_time\|8min' "$WORK/clock.log" && ok "clock prints no removed measure" || no "clock still prints a removed measure"
 PI_SESSIONS_DIR="$WORK/clock" bash "$RETRO/clock.sh" "$WORK/missing.tsv" >/dev/null 2>&1 && no "clock with a missing TSV exits 0" || ok "clock with a missing TSV exits nonzero"
 
