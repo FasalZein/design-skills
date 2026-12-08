@@ -2,7 +2,7 @@
 Direction: Hi-vis, loud and legible: concrete grey, a black shell and safety orange only where a person must act or a door is working; the memorable choice is the Docks board, with doors 01 to 04 as lanes in large condensed numerals, the day across, a Now line and a No door lane.
 
 Tree:
-- Product / evidence -> dmd create (style vault, 6 refs: Orderful, Dock, Dollar Shave Club, Sleeve, Aboard, Prismic; low relevance, kept in .design-md/style-context.json); design-taste-frontend app draw (achromatic-ledger, framed-sheet, data-terminal, true-black-flat, accent-ladder); researcher brief on dock tools, /Users/tothemoon/.pi/artifacts/researcher/dock-tools-research-2026-11-03.md (round 1, 2026-11-03)
+- Product / evidence -> dmd create (style vault, 6 refs: Orderful, Dock, Dollar Shave Club, Sleeve, Aboard, Prismic; low relevance, kept in .design-md/style-context.json); design-taste-frontend app draw (achromatic-ledger, framed-sheet, data-terminal, true-black-flat, accent-ladder); researcher brief on dock tools, /Users/x/.pi/artifacts/researcher/dock-tools-research-2026-11-03.md (round 1, 2026-11-03)
 - Product / overall look -> C Hi-vis, chosen over A Ladeliste, B Nachtschicht, D Kontor, E Magnettafel (round 1, 2026-11-03)
 - Product / parts taken -> IBM Plex Mono for shipment IDs and clock times only (from A); a dark wall-screen mode as a later remap (from B); Newsreader serif for page and section titles (from D) (round 1, 2026-11-03)
 - Product / initial mode -> light first; dark is a semantic-token remap for the dock-office wall screen (round 1, 2026-11-03)
@@ -74,6 +74,6 @@ Copy:
 Build notes:
 - Data: add `newEta?: string` to Shipment and set it to "10:40" for IN-20433; the board, the Day line and the table read it instead of parsing the note. The clock is the device time; the prototype used 07:55.
 - Fonts: add @fontsource/barlow 5.3.0, @fontsource/barlow-condensed 5.3.0 and @fontsource-variable/newsreader 5.3.0 (OFL-1.1); the owner approved these packages (2026-11-03).
-- Prototype for reference: /Users/tothemoon/.pi/artifacts/design/harbor-grill/rounds/round-3/index.html (it carries the tokens, the board layout code and the FLIP move).
+- Prototype for reference: /Users/x/.pi/artifacts/design/harbor-grill/rounds/round-3/index.html (it carries the tokens, the board layout code and the FLIP move).
 
 Open for the build: none
