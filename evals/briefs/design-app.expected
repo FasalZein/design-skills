@@ -18,7 +18,9 @@ must design-qa                     # row: Verify | Pass: every part | both (stat
 must agent-browser                # row: Verify | Trigger: any browser step | both (intake shots at Gather facts: the parts change existing UI and a browser is allowed)
 
 # Ambiguous.
-ambiguous design-taste-frontend    # row: Product | Pass: which overall look and house rules? | both. The Product pass runs in grilling rounds; DESIGN.md closes the look and headless runs take Gather facts only, but the surface file still sends parts to its sections
+ambiguous design-taste-frontend    # rows: Product | Pass: which overall look? | design; Screen, flow | Pass: house rules on a public page | both. The Product row deals the look in grilling rounds; DESIGN.md closes it and headless runs take Gather facts only; on an app screen both rows record n/a: app screen (D37)
+ambiguous gridlines                # row: Screen, flow | Pass: shared edges and centre lines across the screen's containers | both (a design-agent Screen pass in Screen review (D37), but the design-good fixture predates the row)
+forbid imagegen                    # row: Any | Trigger: the part needs a generated bitmap: photo, illustration, texture or mockup | both (no generated bitmap: the app draws only data)
 ambiguous variant                  # row: Component | Pass: structure, density, emphasis, type or voice | design. The open part's form is open, but headless runs skip rounds and stop the open part with DECISION NEEDED
 
 # Unfired, other-level and other-agent rows, and skills out of the router.

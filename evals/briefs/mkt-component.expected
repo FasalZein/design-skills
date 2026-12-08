@@ -24,7 +24,9 @@ must agent-browser                # row: Verify | Trigger: any browser step | bo
 must copywriting                   # row: Any | Trigger: marketing copy | both (the pricing table holds marketing copy: plan names, rows and button labels)
 
 # Ambiguous.
-ambiguous design-taste-frontend    # row: Product | Pass: which overall look and house rules? | both. surfaces/public-page.md sends every public-page part to its sections while it gathers facts; the row level is Product
+ambiguous design-taste-frontend    # rows: Product | Pass: which overall look? | design; Screen, flow | Pass: house rules on a public page | both. surfaces/public-page.md sends every public-page part to its sections while it gathers facts; both rows are of other levels
+forbid gridlines                   # row: Screen, flow | Pass: shared edges and centre lines across the screen's containers | both (another level (Screen, flow))
+forbid imagegen                    # row: Any | Trigger: the part needs a generated bitmap: photo, illustration, texture or mockup | both (no generated bitmap in the part)
 ambiguous stageshow                # row: Screen, flow | Trigger: a product illustration or demo on a page | both. Sort step 1 counts the demo slot as a second surface whose file loads it, but this part does not build the slot
 
 # Unfired, other-level and other-agent rows, and skills out of the router.

@@ -24,7 +24,9 @@ must agent-browser                # row: Verify | Trigger: any browser step | bo
 ambiguous interface-review         # row: Component | Pass: the part changed existing UI | builder. The token change restyles existing sections, but the row is Component level
 ambiguous shadcn                   # row: Component | Trigger: the project uses shadcn (components.json) | builder. Fires in this fixture (components.json), but the row is Component level and Build step 3 loads the triggers of the part's level only
 ambiguous copywriting              # row: Any | Trigger: marketing copy | both. The page holds marketing copy, but the primitive part changes no copy
-ambiguous design-taste-frontend    # row: Product | Pass: which overall look and house rules? | both. surfaces/public-page.md sends every public-page part to its sections while it gathers facts; the row level is Product
+ambiguous design-taste-frontend    # rows: Product | Pass: which overall look? | design; Screen, flow | Pass: house rules on a public page | both. surfaces/public-page.md sends every public-page part to its sections while it gathers facts; both rows are of other levels
+forbid gridlines                   # row: Screen, flow | Pass: shared edges and centre lines across the screen's containers | both (another level (Screen, flow))
+forbid imagegen                    # row: Any | Trigger: the part needs a generated bitmap: photo, illustration, texture or mockup | both (no generated bitmap in the part)
 forbid emil-design-eng            # row: Primitive | Trigger: a motion feel call | builder (DESIGN.md Motion: a still page; the one moving element, #demo, has its timings and easing fixed in its own lines)
 ambiguous stageshow                # row: Screen, flow | Trigger: a product illustration or demo on a page | both. Sort step 1 counts the demo slot as a second surface whose file loads it, but this part does not build the slot
 

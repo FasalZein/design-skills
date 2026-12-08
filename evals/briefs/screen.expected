@@ -21,7 +21,9 @@ ambiguous mobile-native            # row: Any | Trigger: phone users | both. DES
 forbid copywriting               # row: Any | Trigger: marketing copy | both (app screen, no marketing copy)
 
 # Ambiguous.
-ambiguous design-taste-frontend  # row: Product | Pass: which overall look and house rules? | both. Its Notes cell names a "Screen pass for both" (app screen: references/app-screens.md), but the Level cell is Product; index.sh counts a returned read of that reference file as a load
+pass design-taste-frontend         # rows: Product | Pass: which overall look? | design; Screen, flow | Pass: house rules on a public page | both. the Screen row runs on an app screen and records n/a: app screen, so its text must not come back (D37)
+pass gridlines                     # row: Screen, flow | Pass: shared edges and centre lines across the screen's containers | both (the screen renders at 1440 and 390 in the brief's browser checks)
+forbid imagegen                    # row: Any | Trigger: the part needs a generated bitmap: photo, illustration, texture or mockup | both (no generated bitmap: the screen draws only data)
 ambiguous interface-review       # row: Component | Pass: the part changed existing UI | builder. The screen changes existing UI (spec D21), but the row is Component level
 ambiguous shadcn                 # row: Component | Trigger: the project uses shadcn (components.json) | builder. Fires in this fixture, but the row is Component level and Build step 3 loads the part's level triggers only
 forbid ask-sonner                # row: Component | Trigger: toasts with sonner | builder (no sonner in package.json)

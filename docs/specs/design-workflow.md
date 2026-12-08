@@ -77,17 +77,21 @@ The author’s remove-animations edits code. In this workflow the design agent a
 
 **D36 Design-craft trims (owner, 2026-11-06).** Keep one routing table with its agent column (D19). Delegate the DMD command recipe to its skill; keep D24 policy in the route and uncovered vault setup in direction.md. Builders read Gather facts only; attended design-agent grilling steps 2-5 live with the round mechanics in direction.md, with their completion criteria unchanged. Remove negative trigger restatements, preserving independent route and agent boundaries. design-craft is the published home for the report draft lifecycle, process cleanup, and final-message field block; local agent-file duplicates are removed separately. The Craft floor, PASSES evidence rule and per-gate Verify rule stay unchanged.
 
+**D37 Routing repair (retro of 529 sessions, 2026-12-08).** The installed design-taste-frontend (tasteskill 2.5) dropped references/app-screens.md, lint.mjs, inspect.mjs, draw.mjs and the app-screen house rules, and sessions read the missing files. Its routes now name only sections and scripts it ships: a Product row for the direction (design) and a Screen row for the house rules on a public page (both); on an app screen both record `n/a: app screen`, and the app-screen surface decides the look. One skill may hold one row per level. `scripts/check-routing-targets.mjs`, run by verify.sh, fails when the table or a surface file names a file, script or section that the installed skill lacks; a skill installed nowhere is listed, and fails only with `--strict`. Lookup tries every folder before `(missing)`; an installed skill not read is `(not run: <reason>)`. gridlines becomes a Screen pass (both) and imagegen an Any trigger (both). The Report template puts each LOADED and PASSES form on its own line.
+
 ## Routing by question (D9, D19, D20)
 
 Pass rows run on every part of their level; trigger rows fire on their condition. design-craft/SKILL.md holds the live table with a Notes column; this is its decided content.
 
 | Level | Pass or trigger | Skill | Agent |
 |---|---|---|---|
-| Product | Pass: which overall look and house rules? | design-taste-frontend | both |
+| Product | Pass: which overall look? | design-taste-frontend | design |
 | Product | Pass: reference products, competitors, domain data | researcher (child agent) | design |
 | Product | Pass: how was a site the owner names built? | explain-interface | design |
 | Product | Trigger: the project has no DESIGN.md (create), or the brief calls its direction weak (improve) | design-md (optional) | design |
+| Screen, flow | Pass: house rules on a public page | design-taste-frontend | both |
 | Screen, flow | Pass: navigation, forms, multi-step flows, destructive actions | laws-of-ux | both |
+| Screen, flow | Pass: shared edges and centre lines across the screen's containers | gridlines | both |
 | Screen, flow | Pass: what here should move? | find-animation-opportunities | design |
 | Screen, flow | Pass: a review across domains | better-interface | builder |
 | Screen, flow | Trigger: a product illustration or demo on a page | stageshow | both |
@@ -120,6 +124,7 @@ Pass rows run on every part of their level; trigger rows fire on their condition
 | Primitive | Trigger: the work draws icons missing from the current set | icons | builder |
 | Any | Trigger: phone users | mobile-native | both |
 | Any | Trigger: marketing copy | copywriting (optional) | both |
+| Any | Trigger: the part needs a generated bitmap: photo, illustration, texture or mockup | imagegen | both |
 | Verify | Pass: every part | design-qa | both |
 | Verify | Trigger: any browser step | agent-browser | both |
 | Verify | Trigger: the owner reports jank, or the part adds a gesture | frames | builder |

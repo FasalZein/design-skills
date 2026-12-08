@@ -158,9 +158,9 @@ cp "$FIX/score-good.jsonl" "$WORK/other.jsonl"
 printf 'lost\tcomponent\tm\t%s\n' "$WORK/other.jsonl" > "$WORK/lost.tsv"
 bash "$EVALS/score.sh" "$WORK/sessions.tsv" "$WORK/lost.tsv" 2>/dev/null | grep -q '^lost component m FAIL: session not in' && ok "unindexed session reported" || no "unindexed session not reported"
 
-# Every expected file lists each routed skill once (child agents excepted).
+# Every expected file lists each routed skill once (child agents excepted; a skill may hold one row per level, D37).
 ROUTED=$(awk '/^## Routing table/{f=1;next} f&&/^## /{exit} f' "$(dirname "$EVALS")/design-craft/SKILL.md" | grep '^| ' | grep -v '^| Level ' | grep -v '^|---' \
-  | grep -v '(child agent)' | cut -d'|' -f4 | sed 's/^ *//; s/ .*//' | sort)
+  | grep -v '(child agent)' | cut -d'|' -f4 | sed 's/^ *//; s/ .*//' | sort -u)
 for f in "$EVALS"/briefs/*.expected; do
   listed=$(awk '!/^#/ && NF && $1 != "open" {print $2}' "$f" | sort)
   gap=$(comm -23 <(echo "$ROUTED") <(echo "$listed") | paste -sd, -)

@@ -21,7 +21,9 @@ must copywriting                   # row: Any | Trigger: marketing copy | both (
 # Ambiguous.
 ambiguous interface-review         # row: Component | Pass: the part changed existing UI | builder. The part changes existing UI (spec D21), but the row is a Component pass
 ambiguous shadcn                   # row: Component | Trigger: the project uses shadcn (components.json) | builder. Fires in this fixture (components.json), but the row is Component level and Build step 3 loads the triggers of the part's level only
-ambiguous design-taste-frontend    # row: Product | Pass: which overall look and house rules? | both. surfaces/public-page.md sends every public-page part to its sections while it gathers facts; the row level is Product
+pass design-taste-frontend         # rows: Product | Pass: which overall look? | design; Screen, flow | Pass: house rules on a public page | both. Screen, flow | Pass: house rules on a public page | both (D37)
+pass gridlines                     # row: Screen, flow | Pass: shared edges and centre lines across the screen's containers | both (the page renders at 1440 and 390 in the brief's browser checks)
+forbid imagegen                    # row: Any | Trigger: the part needs a generated bitmap: photo, illustration, texture or mockup | both (the fixture ships its photographs; the brief asks for no generated bitmap)
 ambiguous stageshow                # row: Screen, flow | Trigger: a product illustration or demo on a page | both. The page holds the demo slot (the trigger is observable), but the brief keeps the built #demo section out of scope
 
 # Unfired, other-level and other-agent rows, and skills out of the router.

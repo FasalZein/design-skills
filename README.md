@@ -35,11 +35,11 @@ design-craft is a workflow, not a reference book. Every run follows these steps.
 
 ### Routing table
 
-The routing table at the end of `design-craft/SKILL.md` is the only place where the workflow names other skills. Each skill has one row with these columns:
+The routing table at the end of `design-craft/SKILL.md` is the only place where the workflow names other skills. Each skill has one row per level, with these columns:
 
 - **Level**: Product; Screen, flow; Component; Primitive; Any; or Verify.
 - **Pass or trigger**: a pass runs on every part of its level; a trigger fires when its condition is observable in the brief, the repo or the part.
-- **Skill**: the skill name, as a plain word. The agent finds it in the harness skill list, then under `~/.pi/agent/skills`, `~/.agents/skills`, `~/.claude/skills` and `~/.codex/skills`. A missing skill is recorded as `(missing)` and the step continues.
+- **Skill**: the skill name, as a plain word. The agent tries the harness skill list and every folder: `~/.pi/agent/skills`, `~/.agents/skills`, `~/.claude/skills` and `~/.codex/skills`. `(missing)` means installed in none of them, and the step continues; an installed skill that was not read is recorded as `(not run: <reason>)`.
 - **Agent**: `design`, `builder` or `both`. Both agents see the whole table and act only on their rows.
 - **Notes**: the sections to read; an empty cell means the whole SKILL.md.
 
@@ -125,7 +125,9 @@ npx skills add <path-to-checkout> -g -s design-craft -y
 bash scripts/verify.sh
 ```
 
-It runs the scanner contract tests, the retro fixture tests and consistency checks: links resolve, numeric rules live in one file, the craft floor is in `design-craft/SKILL.md`, every routing row has a kind and an agent, every routed skill is installed or optional, and every SKILL.md loads with pi's skill loader. The render probe tests need a browser: `bash design-qa/tests/run-live-tests.sh`.
+It runs the scanner contract tests, the retro fixture tests and consistency checks: links resolve, numeric rules live in one file, the craft floor is in `design-craft/SKILL.md`, every routing row has a kind and an agent, every routed skill is installed or optional, every file, script and section that the routing table and the surface files name inside a skill exists, and every SKILL.md loads with pi's skill loader.
+
+The routing targets check runs alone with `node scripts/check-routing-targets.mjs .`. A routed skill that is installed in no skill folder on the machine is listed as `not installed here` and passes; add `--strict` to fail on it (rows marked `(optional)` still pass). The render probe tests need a browser: `bash design-qa/tests/run-live-tests.sh`.
 
 ## Credits
 

@@ -138,6 +138,30 @@ expect "e3 passes on the PASSES line" passes 'better-accessibility -> applied: t
 expect "e4 status qualifier" passes_applied 2
 expect "e4 status qualifier" passes_na 1
 expect "e4 status qualifier" passes "break-ui -> applied: slots past 16:00 are cut at the edge; review-animations -> n/a: the part has no animation; state-machine -> applied: one state prop"
+
+# Spec D37 (retro 2026-12-08, F3): the design-craft Report template shows each PASSES form on its own line, so a copied
+# template reads zero entries and a filled one reads one entry per line. Both reports are built from the template block
+# in design-craft/SKILL.md, so a template edit that the parser cannot read fails here.
+TPL=$(awk '/^## Report/{f=1} f&&/^```$/{n++; next} f&&n==1' "$(dirname "$(dirname "$RETRO")")/design-craft/SKILL.md")
+grep -q '^PASSES:$' <<< "$TPL" && ok "template PASSES line holds no entry" || no "template PASSES line is not bare: $(grep '^PASSES' <<< "$TPL")"
+grep -q '^PASSES:.*|' <<< "$TPL" && no "template PASSES line joins forms with a pipe" || ok "template PASSES forms are not joined by a pipe"
+FILLED=$(sed -e 's/^<skill> -> applied: <change>$/better-writing -> applied: shorter labels/' -e 's/^<skill> -> n\/a: <observable fact>$/laws-of-ux -> n\/a: no navigation/' <<< "$TPL")
+mkdir -p "$WORK/tpl"
+for kind in template filled; do
+  text=$TPL; [ "$kind" = filled ] && text=$FILLED
+  jq -cn --arg t "d37 $kind" --arg x "$text" '
+    {type:"custom",customType:"pi-subagents_launch_metadata",timestamp:"2026-12-08T10:00:00.000Z",data:{agent:"design-builder",model:"m/ref",title:$t}},
+    {type:"message",timestamp:"2026-12-08T10:00:01.000Z",message:{role:"user",content:[{type:"text",text:"brief"}]}},
+    {type:"message",timestamp:"2026-12-08T10:02:00.000Z",message:{role:"assistant",content:[{type:"text",text:$x}],usage:{input:5}}}' > "$WORK/tpl/d37-$kind.jsonl"
+done
+PI_SESSIONS_DIR="$WORK/tpl" bash "$RETRO/index.sh" "$WORK/tpl.tsv" >"$WORK/tpl.log" 2>&1 && ok "index on template reports exits 0" || { no "index on template reports"; cat "$WORK/tpl.log"; }
+TSV="$WORK/tpl.tsv"
+expect "d37 template" passes_applied 0
+expect "d37 template" passes_na 0
+expect "d37 filled" passes_applied 1
+expect "d37 filled" passes_na 1
+expect "d37 filled" passes "better-writing -> applied: shorter labels; laws-of-ux -> n/a: no navigation"
+TSV="$WORK/edges.tsv"
 expect "e2 60-line frontmatter" skills_returned psi
 expect "e2 60-line frontmatter" skill_count 1
 # A session whose only timestamp cannot be parsed is unreadable input: a PARSE_FAIL row and exit 1, not dur_min 0.
