@@ -332,31 +332,32 @@ PI_SESSIONS_DIR="$WORK/s3" bash "$RETRO/compliance.sh" 2026-12-08 "$WORK/s3.tsv"
 grep -qF 'pass=[icons] applied without own skill text' "$WORK/s3-comp2.log" && ! grep -qF 'pass=[keyboard]' "$WORK/s3-comp2.log" && ok "compliance flags icons, not keyboard, in s5" || { no "compliance s5"; cat "$WORK/s3-comp2.log"; }
 [ "$(grep -c '^MISMATCH .*pass=\[kappa\]' "$WORK/s3-comp2.log")" -eq 1 ] && ! grep -qF 'pass=[break-ui' "$WORK/s3-comp2.log" && ! grep -qF 'pass=[alpha' "$WORK/s3-comp2.log" && ok "compliance R8: break-ui (+ fix) is break-ui; alpha / kappa flags kappa only" || { no "compliance R8 names"; grep MISMATCH "$WORK/s3-comp2.log"; }
 
-# clock.sh (spec Part 6 row 4; zero-skill-and-loading.md finding 1, builders-not-done.md finding 1).
-# k1: PARTIAL (time) after 10 minutes in one segment (interrupt at 48 = 3600 s x 80%): early; LOADED names time;
-#     thinking at minute 5 says "10 minutes in" (2.0x) and "15 minutes used" (3.0x).
-# k2: PARTIAL (time) with a follow-up user message: not early. k3: DONE, LOADED without time. k4: design, no LOADED.
+# clock.sh (spec Part 6 row 4, cut to one count by the owner decision of 2026-12-08): bounded design-builder runs whose
+# report gives time as the reason (RESULT PARTIAL (time ...), or a LOADED/PASSES "not run" entry for time) although
+# they ended before the interrupt (the harness wrap-up record, else 3600 s x 80% = 48 minutes of the last segment).
 mkdir -p "$WORK/clock"
-think() { jq -cn --arg x "$1" --arg ts "$2" '{type:"message",timestamp:$ts,message:{role:"assistant",content:[{type:"thinking",thinking:$x}],usage:{input:5}}}'; }
-{ meta k1; user brief; think "about 10 minutes in, and 15 minutes used on the grid" 2026-12-08T10:05:00.000Z
-  say $'RESULT: PARTIAL (time)\nLOADED: better-writing (not loaded: time)\nPASSES:\nbetter-writing -> not run: time'; } > "$WORK/clock/k1.jsonl"
-{ meta k2; user brief; user "go on" 2026-12-08T10:03:00.000Z; say $'RESULT: PARTIAL (time)\nLOADED: none (time)'; } > "$WORK/clock/k2.jsonl"
-# Tightened to the methods (review of e9f75ea): time named outside the RESULT line is no PARTIAL (time); "mins" and
-# "minutes in total" are no elapsed-time guess (clock.jq); the LOADED field of an earlier message counts when the final
-# message has none (loaded.jq takes the last assistant text with "LOADED:").
-{ meta k5; user brief; think "10 mins in; 30 minutes in total for the grid" 2026-12-08T10:05:00.000Z
-  say $'RESULT: PARTIAL (scope)\nnote: the time limit was near'; } > "$WORK/clock/k5.jsonl"
-{ meta k6; user brief; say $'LOADED: alpha (not loaded: time)' 2026-12-08T10:05:00.000Z; say "RESULT: DONE"; } > "$WORK/clock/k6.jsonl"
-{ meta k3; user brief; say $'RESULT: DONE\nLOADED: alpha\nVERIFY: ok'; } > "$WORK/clock/k3.jsonl"
-{ meta k4 design; user brief; say "RESULT: DONE"; } > "$WORK/clock/k4.jsonl"
+{ meta t1; user brief; say $'RESULT: PARTIAL (time)\nPASSES:\nbetter-writing -> applied: labels'; } > "$WORK/clock/t1-result.jsonl"
+{ meta t2; user brief; say $'RESULT: DONE\nPASSES:\nbreak-ui -> not run: time'; } > "$WORK/clock/t2-passes.jsonl"
+{ meta t3; user brief; say $'RESULT: DONE\nLOADED:\nlong lists -> break-ui (not run: time)\nVERIFY: ok'; } > "$WORK/clock/t3-loaded.jsonl"
+# Names time but reached the interrupt: by the harness wrap-up prompt (t4), by the metadata clock at 50 minutes (t5).
+{ meta t4; user brief; user "Time limit: the parent runtime interrupted your previous active operation at the warning threshold so the rest is for this report." 2026-12-08T10:09:00.000Z
+  say $'RESULT: PARTIAL (time)'; } > "$WORK/clock/t4-wrapped.jsonl"
+{ meta t5; user brief; say $'RESULT: PARTIAL (time)\nPASSES:\nbreak-ui -> not run: time' 2026-12-08T10:50:00.000Z; } > "$WORK/clock/t5-late.jsonl"
+# Unbounded: no timeout in the launch metadata; neither counted nor in the total.
+{ jq -cn '{type:"custom",customType:"pi-subagents_launch_metadata",timestamp:"2026-12-08T10:00:00.000Z",data:{agent:"design-builder",model:"m/ref",title:"t6"}}'
+  user brief; say $'RESULT: PARTIAL (time)'; } > "$WORK/clock/t6-unbounded.jsonl"
+# Time named outside the RESULT line and outside a not-run entry is no reason (t7). A resumed run: the last segment
+# (5 minutes after the follow-up) is what the harness clock measured (t8).
+{ meta t7; user brief; say $'RESULT: PARTIAL (scope)\nnote: the time limit was near\nPASSES:\nbreak-ui -> n/a: no time-based data'; } > "$WORK/clock/t7-scope.jsonl"
+{ meta t8; user brief; user "go on" 2026-12-08T11:00:00.000Z; say $'RESULT: PARTIAL (time, decision)' 2026-12-08T11:05:00.000Z; } > "$WORK/clock/t8-resumed.jsonl"
+{ meta t9 design; user brief; say "RESULT: PARTIAL (time)"; } > "$WORK/clock/t9-design.jsonl"
 PI_SESSIONS_DIR="$WORK/clock" bash "$RETRO/index.sh" "$WORK/clock.tsv" >/dev/null 2>&1
 PI_SESSIONS_DIR="$WORK/clock" bash "$RETRO/clock.sh" "$WORK/clock.tsv" >"$WORK/clock.log" 2>&1; st=$?
 [ "$st" -eq 0 ] && ok "clock exits 0" || { no "clock exit $st"; cat "$WORK/clock.log"; }
-grep -q '^loaded_time: 3 of 4 final LOADED fields name time' "$WORK/clock.log" && ok "clock loaded_time 3 of 4" || no "clock loaded_time: $(grep loaded_time "$WORK/clock.log")"
-grep -q '^partial_time_early: 1 of 2 ' "$WORK/clock.log" && ok "clock partial_time_early 1 of 2" || no "clock partial_time_early: $(grep partial_time "$WORK/clock.log")"
-grep -q '^partial_time_early_8min: 1 of 2 ' "$WORK/clock.log" && ok "clock partial_time_early_8min 1 of 2" || no "clock 8min: $(grep 8min "$WORK/clock.log")"
-grep -q '^guess_statements: 2 in 1 sessions; above 1.5x 2, 0.67-1.5x 0, below 0.67x 0$' "$WORK/clock.log" && ok "clock guess statements" || no "clock guesses: $(grep guess_st "$WORK/clock.log")"
-grep -q '^guess_ratio_median: 2.50x$' "$WORK/clock.log" && ok "clock median 2.50x" || no "clock median: $(grep median "$WORK/clock.log")"
+grep -q '^time_stops_before_interrupt: 4 of 7 bounded design-builder runs$' "$WORK/clock.log" && ok "clock counts 4 of 7 (t1-t5, t7, t8 bounded)" || { no "clock count"; cat "$WORK/clock.log"; }
+grep -q '^  by RESULT PARTIAL (time): 2; by a not-run entry for time: 2 ' "$WORK/clock.log" && ok "clock routes 2 and 2" || no "clock routes: $(grep 'by RESULT' "$WORK/clock.log")"
+[ "$(grep '^TIME_STOP' "$WORK/clock.log" | awk -F'\t' '{print $4}' | sort | tr '\n' ' ')" = "./t1-result.jsonl ./t2-passes.jsonl ./t3-loaded.jsonl ./t8-resumed.jsonl " ] && ok "clock names the counted runs" || { no "clock TIME_STOP lines"; grep TIME_STOP "$WORK/clock.log"; }
+! grep -q 'guess\|loaded_time\|8min' "$WORK/clock.log" && ok "clock prints no removed measure" || no "clock still prints a removed measure"
 PI_SESSIONS_DIR="$WORK/clock" bash "$RETRO/clock.sh" "$WORK/missing.tsv" >/dev/null 2>&1 && no "clock with a missing TSV exits 0" || ok "clock with a missing TSV exits nonzero"
 
 # ui-edits.sh (spec Part 6 row 5, root-ui-work.md): a root edits a.tsx directly and b.css through codemode, with no
