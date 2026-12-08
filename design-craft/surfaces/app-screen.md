@@ -16,7 +16,7 @@ Done when the draft names the grade and, for stock, the token changes.
 
 ## Look
 
-The installed design-taste-frontend builds public pages and has no app-screen draw or app-screen rules, so its Product and Screen rows record `n/a: app screen` here. The Design Decision Gate below and the recipes decide this surface's look.
+The installed design-taste-frontend builds public pages and has no app-screen draw or app-screen rules, so its Product and Screen rows record `n/a: app screen` here. The Design Decision Gate below and the recipes decide this surface's look. No recipe holds rules for KPI rows or tables.
 
 ## Design Decision Gate
 

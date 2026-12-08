@@ -26,7 +26,7 @@ ambiguous mobile-native            # row: Any | Trigger: phone users | both. DES
 forbid copywriting               # row: Any | Trigger: marketing copy | both (app screen, no marketing copy)
 
 # Ambiguous.
-ambiguous design-taste-frontend    # rows: Product | Pass: which overall look? | design; Screen, flow | Pass: house rules on a public page | both. The app-screen surface no longer routes a component here (D37: Product row design-only, Screen row another level); kept ambiguous because the score-good fixture session reads it
+forbid design-taste-frontend       # rows: Product | Pass: which overall look? | design; Screen, flow | Pass: house rules on a public page | both. A builder on an app-screen component runs neither: the Product row is design-only and the Screen row is another level (D37)
 forbid gridlines                   # row: Screen, flow | Pass: shared edges and centre lines across the screen's containers | both (another level (Screen, flow))
 forbid imagegen                    # row: Any | Trigger: the part needs a generated bitmap: photo, illustration, texture or mockup | both (no generated bitmap in the part)
 

@@ -21,6 +21,6 @@ The page, its sections and their order are the design tree's upper levels. A sec
 
 - design-taste-frontend's house rules win over the craft floor on this surface where the two differ: one section per screen, hover micro-animations and the hero entrance.
 - The craft floor's tracking floor holds for display type too: the design-qa checks fail anything tighter than the floor.
-- App fragments on the page follow "The fragment on it" in design-taste-frontend's references/cards.md.
+- App fragments on the page follow design-taste-frontend's references/cards.md "The fragment on it".
 
 Done when the draft names the DESIGN.md path and every section above was read at its step.

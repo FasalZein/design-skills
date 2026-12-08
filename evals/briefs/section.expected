@@ -25,8 +25,8 @@ must agent-browser                # row: Verify | Trigger: any browser step | bo
 
 # Ambiguous.
 ambiguous shadcn                   # row: Component | Trigger: the project uses shadcn (components.json) | builder. Fires in this fixture (components.json); a component group runs the Screen and Component passes, but Build step 3 names no trigger rule for a component group
-ambiguous design-taste-frontend    # rows: Product | Pass: which overall look? | design; Screen, flow | Pass: house rules on a public page | both. the Screen row runs on an app-screen component group and records n/a: app screen (D37); ambiguous because the design-good child fixture predates the row
-ambiguous gridlines                # row: Screen, flow | Pass: shared edges and centre lines across the screen's containers | both (the Screen row applies to a component group (D37), but the design-good child fixture predates it)
+pass design-taste-frontend         # rows: Product | Pass: which overall look? | design; Screen, flow | Pass: house rules on a public page | both. A component group runs the Screen passes; on an app screen the entry is n/a: app screen, so its text must not come back (D37)
+pass gridlines                     # row: Screen, flow | Pass: shared edges and centre lines across the screen's containers | both (a component group runs the Screen passes)
 forbid imagegen                    # row: Any | Trigger: the part needs a generated bitmap: photo, illustration, texture or mockup | both (no generated bitmap in the part)
 
 # Unfired, other-level and other-agent rows, and skills out of the router.

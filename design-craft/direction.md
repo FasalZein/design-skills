@@ -74,7 +74,7 @@ The DMD CLI writes evidence, not decisions: a project context, its query, generi
 
 1. **Keep the references.** Copy every style name the run cited into References, with the query. The full matches stay in dmd's style-context.json.
 2. **Mark candidates open.** A value from a reference style is a candidate: write `open: <value> (<style>)`. A generic check text is no value; its field reads `open`. Only a line the owner wrote before the run, or a verdict, is closed.
-3. **Ask from the references.** When the cited styles fit the product, the first round's options for the overall look come from them; each option names its style. When they do not fit, the draft stays open and the Routing table's Notes name the draw that leads the first round.
+3. **Ask from the references.** When the cited styles fit the product, the first round's options for the overall look come from them; each option names its style. When they do not fit, the draft stays open and the option source of the Routing table's Product look row leads the first round: on a public page its deal, on an app screen the open items of the Design Decision Gate.
 4. **Close by verdict.** Each verdict replaces its `open:` entry with the decided value and adds its Tree line.
 
 Done when DESIGN.md holds the template fields only, References names every cited style, and every value reads a verdict, a line the owner wrote, or `open`.

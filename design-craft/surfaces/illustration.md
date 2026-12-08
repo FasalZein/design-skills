@@ -20,7 +20,7 @@ Find these while you gather facts and write them into the report draft before th
 8. Kit import path in the host.
 9. Artifact folder (absolute) for film output and REHEARSAL.md.
 10. design-qa allowlist rows for the kit/ folder and the demo folder.
-11. Reviewer: who gives the fresh-eye review, or "none".
+11. Reviewer: who gives the fresh-eye review, or `none`.
 
 ## Rules inside the stage
 
@@ -29,11 +29,11 @@ Find these while you gather facts and write them into the report draft before th
 - Allowlist the kit/ folder and the demo folder for the design-qa scanner, in its format `CATEGORY<TAB>PATH_REGEX<TAB>REASON`, one row per category.
 - Run `npm install` once in the stageshow skill folder. Run film.mjs from that folder against the host URL, with every output path inside the artifact folder.
 - Write REHEARSAL.md into the artifact folder, outside the project.
-- No reviewer: write "fresh-eye review: not done, no reviewer" in REHEARSAL.md and in OPEN.
+- No reviewer: write `fresh-eye review: not done, no reviewer` in REHEARSAL.md and in OPEN.
 
 ## Verify
 
-- The stage: `film.mjs --gate` ends with "rehearsal passed".
+- The stage: stageshow's `scripts/film.mjs --gate` ends with `rehearsal passed`.
 - The host page: the Verify rows and agent-browser screenshots, with the allowlist rows applied.
 
 Done when the gate line, the host checks and REHEARSAL.md are in the report.

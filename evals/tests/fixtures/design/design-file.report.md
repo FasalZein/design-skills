@@ -10,6 +10,8 @@ DIRECTION: /r/DESIGN.md | Docks section sent to the owner
 LOADED: none fired
 PASSES: laws-of-ux -> applied: no change, nav and screens follow DESIGN.md
 find-animation-opportunities -> n/a: DESIGN.md decides motion; no round in a headless run
+design-taste-frontend -> n/a: app screen
+gridlines -> n/a: no rendered screen in this headless session
 VERIFY: static 0, tsc 0; live /tmp/shots
 FILES: src/
 OPEN: Docks section

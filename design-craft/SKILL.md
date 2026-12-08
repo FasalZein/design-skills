@@ -30,8 +30,8 @@ Done when the draft holds the WORK line, the surface files are read, and LOADED 
 
 - **Your rows.** Both agents see the whole Routing table and act only on the rows whose Agent cell names them or reads `both`.
 - **Passes and triggers.** A **pass** row is a lens every part of its level gets (Craft passes). A **trigger** row fires when its condition is observable in the brief, the repo or the part you build. Load a skill when the step that needs it starts, and only then; a pass that does not apply loads nothing.
-- **Lookup by name.** Try every folder before you call a skill missing: the harness skill list (in pi, the location in available_skills), then `<root>/<name>/SKILL.md` for each root ~/.pi/agent/skills, ~/.agents/skills, ~/.claude/skills and ~/.codex/skills. A miss in one folder sends you to the next; one command tries all four roots: `ls -d ~/.pi/agent/skills/<name> ~/.agents/skills/<name> ~/.claude/skills/<name> ~/.codex/skills/<name> 2>/dev/null`. Read the first hit.
-- **Record the outcome in LOADED.** `<name> (missing)` means the skill is installed in none of these folders; continue the step. An installed skill you did not read is `<name> (not run: <reason>)`.
+- **Lookup by name.** Try every folder before you call a skill missing: the harness skill list (in pi, the location in available_skills), then `<root>/<name>/SKILL.md` for each root ~/.pi/agent/skills, ~/.agents/skills, ~/.claude/skills and ~/.codex/skills. One command tries all four roots: `ls ~/.pi/agent/skills/<name>/SKILL.md ~/.agents/skills/<name>/SKILL.md ~/.claude/skills/<name>/SKILL.md ~/.codex/skills/<name>/SKILL.md 2>/dev/null`. Read the first hit.
+- **Record the outcome.** `<name> (missing)` in LOADED means the skill is installed in none of these folders; continue the step. An installed skill you did not read is not run: a fired trigger reads `<trigger> -> <name> (not run: <reason>)` in LOADED, a pass reads `<name> -> not run: <reason>` in PASSES. A part with a not-run pass or fired trigger is not done: its RESULT is PARTIAL, with the reason time or scope.
 - **One skill per read call**, whole, unless the row's Notes name sections. A batch read loses text to the tool-result cap.
 - **Paths inside a skill** (references/, scripts/) resolve against the folder of its SKILL.md.
 - **Headless runs skip** every skill's "Initial Response" and every reply-and-wait step. The brief is the question; continue.
@@ -75,10 +75,10 @@ The owner decides; you find the facts and build the prototypes. Headless runs ta
 
 1. **Order the parts.** List the parts DESIGN.md (or the brief) names, by level: primitives, then components, then screens. A part is **decided** when every decision it needs is closed, else **open**. Done when the draft lists each part with its level, decided or open, and the parts it uses.
 2. **Send or take.** The design agent sends each decided part whose lower-level parts passed Verify to a design-builder, with the DESIGN.md path and the part's name; independent parts go in parallel. A design-builder builds the parts in its brief. Done when every decided part is sent or built, and every open part is in OPEN or a DECISION NEEDED block.
-3. **Build a part.** Load the fired triggers of the part's level and the Any rows. Implement within DESIGN.md, the surface file and the floor, with the project's tokens and components. Before renaming a component or prop, find every use with `rg -n -w`. Run the typecheck (the project script, or `tsc --noEmit`). Done when the typecheck passes and every fired trigger in LOADED is read, `(missing)` or `(not run: <reason>)`.
-4. **Craft passes.** Run each of your pass rows of the part's level (a component group: the Screen and the Component rows), one skill per pass, as a lens on the part. Name each PASSES entry by its skill, not its concern. Only that skill's own file covers its pass, including a reference file its row routes to; another skill's file does not. For example, design-taste-frontend's house rules do not cover laws-of-ux, state-machine, break-ui or a better-* pass. Done when every pass of the level has a skill-named result in PASSES: `applied: <what changed>` with that skill's own text returned in a tool result, or `n/a: <observable fact>` ("no motion in the part", "no strings changed"); a pass whose installed skill you did not read stands in LOADED as `(not run: <reason>)` instead. A pass that loads and changes nothing reads `applied: no change, <why>`.
+3. **Build a part.** Load the fired triggers of the part's level and the Any rows. Implement within DESIGN.md, the surface file and the floor, with the project's tokens and components. Before renaming a component or prop, find every use with `rg -n -w`. Run the typecheck (the project script, or `tsc --noEmit`). Done when the typecheck passes and every fired trigger in LOADED is read or `(missing)`; a fired trigger left `(not run: <reason>)` keeps the part open and the RESULT PARTIAL.
+4. **Craft passes.** Run each of your pass rows of the part's level (a component group: the Screen and the Component rows), one skill per pass, as a lens on the part. Name each PASSES entry by its skill, not its concern. Only that skill's own file covers its pass, including a reference file its row routes to; another skill's file does not. For example, design-taste-frontend's house rules do not cover laws-of-ux, state-machine, break-ui or a better-* pass. Done when every pass of the level has a skill-named result in PASSES: `applied: <what changed>` with that skill's own text returned in a tool result, or `n/a: <observable fact>` ("no motion in the part", "no strings changed"). A pass whose installed skill you did not read reads `not run: <reason>`: it keeps the part open and the RESULT PARTIAL. A pass that loads and changes nothing reads `applied: no change, <why>`.
 5. **Verify the part** (next section). Done when the part passed Verify; only then does a higher level use it.
-6. **Screen review (design agent).** After a screen passes Verify, run the design agent's Screen passes. A motion pass becomes a round: the owner picks proposals, and builders apply them with the Primitive motion pass. Done when every design-agent Screen pass has a result in PASSES.
+6. **Screen review (design agent).** After a screen passes Verify, run the design agent's Screen passes. A motion pass becomes a round: the owner picks proposals, and builders apply them with the Primitive motion pass. Done when every design-agent Screen pass has a result in PASSES; a `not run` pass keeps the screen open and the RESULT PARTIAL.
 
 **Open parts.** A builder never decides an open part, and there is no self-picked direction. Build the decided parts, then stop on the open part with this block in the report; the parent asks the owner.
 
@@ -100,7 +100,7 @@ Done when VERIFY holds the scanner exit, the other static checks' exit codes, an
 
 ## Report
 
-Fill the draft in this format. LOADED and PASSES take one entry per line, each entry on its own line under the field name; the template shows every form an entry can take. LOADED reads `none fired` when no trigger fired and no pass skill is missing or not run. Stop every process you started; confirm its child processes and listening ports are gone. Your final message is the report’s full field block (RESULT through ARTIFACT), copied from the report file, even when the brief asks only for a RESULT line; prose may follow.
+Fill the draft in this format. LOADED and PASSES take one entry per line, under the field name; the template shows every form an entry can take. Write `LOADED: none fired` when no trigger fired and no pass skill is missing. Stop every process you started; confirm its child processes and listening ports are gone. Your final message is the report’s full field block (RESULT through ARTIFACT), copied from the report file, even when the brief asks only for a RESULT line; prose may follow.
 
 ```
 RESULT: DONE | PARTIAL (time | gate-open | decision | scope) | BLOCKED
@@ -108,11 +108,12 @@ WORK: <surface>, <scope level>, <attended | headless>
 DIRECTION: <DESIGN.md path> | <open parts sent to the owner>
 LOADED:
 <trigger> -> <skill>
-<trigger or pass> -> <skill> (not run: <reason>)
+<trigger> -> <skill> (not run: <reason>)
 <trigger or pass> -> <skill> (missing)
 PASSES:
 <skill> -> applied: <change>
 <skill> -> n/a: <observable fact>
+<skill> -> not run: <reason>
 VERIFY: static <scanner exit, typecheck>; live <screenshot folder> | not allowed: <brief line>
 Gate <n>: PASS | FAIL | N-A — <evidence or reason>, one line per Gate 1-11
 FILES: <changed paths>
@@ -128,11 +129,11 @@ Each skill has one row per level. **Pass** rows run on every part of their level
 
 | Level | Pass or trigger | Skill | Agent | Notes |
 |---|---|---|---|---|
-| Product | Pass: which overall look? | design-taste-frontend | design | Public page: "4. The run", step 4 deals the round's options; the sections to read are in its surface file. App screen: `n/a: app screen`; the installed skill has no app draw, and the Design Decision Gate of the app-screen surface decides the look |
+| Product | Pass: which overall look? | design-taste-frontend | design | Public page: "4. The run", step 4 deals the round's options; the sections to read are in its surface file. App screen: `n/a: app screen`; the installed skill has no app draw. The Design Decision Gate and the recipes of the app-screen surface decide the look |
 | Product | Pass: reference products, competitors, domain data | researcher (child agent) | design | Spawn it; it returns facts, never decisions |
 | Product | Pass: how was a site the owner names built? | explain-interface | design | n/a when the owner names no site |
-| Product | Trigger: the project has no DESIGN.md (create), or the brief calls its direction weak (improve) | design-md (optional) | design | After Gather facts; a builder never runs it. Follow the design-md skill’s command workflow, with the vault setup in [direction.md](direction.md). Improve writes `.design-md/improve.md`, so the existing DESIGN.md stays. When its reference styles do not fit the product, its DESIGN.md stays a draft and the design-taste-frontend draw for the surface leads the first round. direction.md turns the output into the template |
-| Screen, flow | Pass: house rules on a public page | design-taste-frontend | both | "House rules" at Build, then "5. Checklist" on the built page, with `node <skill>/scripts/copy-lint.mjs <page> --kind <kind>` from "4. The run", step 6. App screen: `n/a: app screen`; the installed skill has no app-screen rules, and the app-screen surface file carries them |
+| Product | Trigger: the project has no DESIGN.md (create), or the brief calls its direction weak (improve) | design-md (optional) | design | After Gather facts; a builder never runs it. Follow the design-md skill’s command workflow, with the vault setup in [direction.md](direction.md). Improve writes `.design-md/improve.md`, so the existing DESIGN.md stays. When its reference styles do not fit the product, its DESIGN.md stays a draft and the Product row's option source for the surface leads the first round: on a public page the design-taste-frontend deal, on an app screen the open items of the Design Decision Gate. direction.md turns the output into the template |
+| Screen, flow | Pass: house rules on a public page | design-taste-frontend | both | "House rules" at Build, then "5. Checklist" on the built page, with `node <skill>/scripts/copy-lint.mjs <page> --kind <kind>` from "4. The run", step 6. App screen: `n/a: app screen`; the installed skill has no app-screen rules. The Design Decision Gate and the recipes of the app-screen surface decide the look; no file holds the former KPI and table rules |
 | Screen, flow | Pass: navigation, forms, multi-step flows, destructive actions | laws-of-ux | both |  |
 | Screen, flow | Pass: shared edges and centre lines across the screen's containers | gridlines | both | On the rendered screen at 1440 and 390, before the report (builder) and before the owner sees a screenshot (design). Draw with `probe.js` or `audit.mjs`, fix paddings in the container, re-draw until every item sits within 1px of its line. No browser allowed: `n/a: <brief line>` |
 | Screen, flow | Pass: what here should move? | find-animation-opportunities | design | After the screen passes Verify: a motion round; builders apply the picks |

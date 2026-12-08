@@ -22,7 +22,8 @@
 # Per run it reports:
 #   text        every "must" skill and every applied pass skill came back as text in a tool result
 #   unexpected  no other skill came back: not a forbidden one, not an n/a pass, not one the expected file omits
-#   passes      PASSES has a result for every "pass" line of the part's level
+#   passes      PASSES has a result for every "pass" line of the part's level: applied or n/a. A "not run" pass
+#               fails as not run (spec D38: the part is not done), and DONE is added when the run's result is DONE.
 #   static      the design-qa scanner (design-scan) ran
 #   report      the final RESULT message has a PASSES field (filled or not): it is the report, ok, scored as it is.
 #               Else the report file counts (see below): FAIL(final message not the report) when a final RESULT
@@ -79,12 +80,12 @@ score_one() {
     passes=$(jq -L "$HERE/retro" -Rrs 'include "passes"; [ passes_of[] | "\(.pass) -> \(.status): \(.change)" ] | join("; ")' "${rf#*$'\t'}")
   else rep_item="FAIL(no report)"; passes=""; fi
 
-  # Pass outcomes: "<pass> -> applied|n/a: <change>" entries; the pass names its skill.
-  applied=""; na=""; missing_pass=""
+  # Pass outcomes: "<pass> -> applied|n/a|not run: <change>" entries; the pass names its skill.
+  applied=""; na=""; missing_pass=""; notrun=""
   for p in $(kind "$exp" pass); do
     st=$(printf '%s\n' "$passes" | tr ';' '\n' | awk -v p="$p" '{split($0,a," -> "); n=a[1]; gsub(/^ +| +$/,"",n)}
-      tolower(n) ~ ("(^|[^a-z0-9-])" p "([^a-z0-9-]|$)") { if (match($0, / -> (applied|n\/a):/)) { s=substr($0,RSTART+4,RLENGTH-5); print s; exit } }')
-    case "$st" in applied) applied="$applied,$p";; n/a) na="$na,$p";; *) missing_pass="$missing_pass,$p";; esac
+      tolower(n) ~ ("(^|[^a-z0-9-])" p "([^a-z0-9-]|$)") { if (match($0, / -> (applied|n\/a|not run):/)) { s=substr($0,RSTART+4,RLENGTH-5); print s; exit } }')
+    case "$st" in applied) applied="$applied,$p";; n/a) na="$na,$p";; "not run") notrun="$notrun,$p";; *) missing_pass="$missing_pass,$p";; esac
   done
 
   # text: must skills and applied passes came back.
@@ -117,6 +118,9 @@ score_one() {
 
   item() { if [ -z "$2" ]; then printf ' %s=ok' "$1"; else printf ' %s=FAIL(%s)' "$1" "$2"; fi; }
   pf=""; [ -n "$missing_pass" ] && pf="missing:${missing_pass#,}"
+  if [ -n "$notrun" ]; then
+    pf="${pf:+$pf }not run:${notrun#,}"; case "$result" in DONE*) pf="$pf DONE";; esac
+  fi
   line="$run $part $model"
   line="$line$(item text "${missing_text:+missing:${missing_text#,}}")"
   line="$line$(item unexpected "${unexpected#,}")"

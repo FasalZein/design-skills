@@ -139,6 +139,12 @@ expect "e4 status qualifier" passes_applied 2
 expect "e4 status qualifier" passes_na 1
 expect "e4 status qualifier" passes "break-ui -> applied: slots past 16:00 are cut at the edge; review-animations -> n/a: the part has no animation; state-machine -> applied: one state prop"
 
+# Spec D38: "not run: <reason>" is the third PASSES form; it is kept in the passes column and counts as neither
+# applied nor n/a. An entry with no reason stays unfilled.
+expect "e5 not run" passes_applied 1
+expect "e5 not run" passes_na 1
+expect "e5 not run" passes "better-writing -> applied: shorter labels; break-ui -> not run: time; review-animations -> n/a: no motion code"
+
 # Spec D37 (retro 2026-12-08, F3): the design-craft Report template shows each PASSES form on its own line, so a copied
 # template reads zero entries and a filled one reads one entry per line. Both reports are built from the template block
 # in design-craft/SKILL.md, so a template edit that the parser cannot read fails here.

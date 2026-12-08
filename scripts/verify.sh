@@ -61,6 +61,11 @@ grep -q -- '-0.03em' "$ROOT/design-qa/SKILL.md" || bad "design-qa no longer enfo
 # 6. Removed decisions stay removed
 grep -rn 'JetBrains Sans' "$ROOT" --include='*.md' >/dev/null 2>&1 && bad "JetBrains Sans reference resurfaced" || say "font availability rule holds"
 grep -n 'MUST use .AlertDialog' "$ROOT/design-qa/SKILL.md" >/dev/null 2>&1 && bad "AlertDialog mandate resurfaced" || true
+# Spec D37/D38: the installed taste skill has no app draw and no shadow, eyebrow or section-background house rules.
+grep -nE "house rules, those rules decide|yield to them" "$ROOT/design-qa/SKILL.md" >/dev/null && bad "design-qa rows yield to taste-skill house rules that do not exist" || say "design-qa rows run on public pages"
+grep -nE "design-taste-frontend draw|names? the draw" $DC_FILES >/dev/null && bad "design-craft still follows a taste-skill draw" || say "no taste-skill draw named"
+# The spec's report template keeps each PASSES form on its own line (D37, D38).
+grep -nE '^PASSES: .*\|' "$ROOT/docs/specs/design-workflow.md" >/dev/null && bad "spec Report template joins PASSES forms with a pipe" || say "spec Report template lists PASSES forms one per line"
 
 # 7. laws-of-ux stands alone (no cross-skill file pointers; skill-name mention in frontmatter description is fine)
 grep -nE '(design-craft|design-qa)/|reference/[a-z-]+\.md' "$ROOT/laws-of-ux/SKILL.md" >/dev/null 2>&1 && bad "laws-of-ux points into another skill's files" || say "laws-of-ux is self-contained"
