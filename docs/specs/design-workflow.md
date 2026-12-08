@@ -57,7 +57,7 @@ The design agent works a design tree with the owner in rounds of prototypes, the
 - **D17 Children of the design agent:** scout, researcher, design-builder.
 - **D18 Surfaces.** The router sorts work by surface, so `design-craft/surfaces/` holds one file per surface: app-screen, public-page, illustration. A Figma file or a design image is a source, not a surface: build-design is a trigger row. The headings "Craft floor" (SKILL.md) and "Project Context Scan" (surfaces/app-screen.md) keep these names; design-qa scanner hints point to them.
 - **D19 One routing table with an agent column** (design | builder | both). Both agents see the whole table and act only on their rows. Each skill has one row; its meaning lives there. D34 adds five narrow triggers, bringing the routed skill count from 34 to 39 (excluding the researcher child agent). The pencil-design row is dropped (D13, owner 2026-11-03).
-- **D20 Craft passes per level.** Each level has a fixed pass list; each pass is one skill used as a lens, run by the agent its row names. A part is done when every pass of its level has a result: applied (skill loaded; what changed) or n/a (an observable fact). A pass that does not apply loads nothing. A component group (for example, a page section) runs the Screen and the Component passes; a pass that does not fit records n/a. The report carries a PASSES line. D35: each entry is named by its skill, not its concern. Only that skill's own text covers its pass, including a reference file its routing row names; another skill's file cannot stand in for it. No verify.sh coverage lint.
+- **D20 Craft passes per level.** Each level has a fixed pass list; each pass is one skill used as a lens, run by the agent its row names. A part is done when every pass of its level has a result: applied (skill loaded; what changed) or n/a (an observable fact). A pass that does not apply loads nothing. A component group (for example, a page section) runs the Screen and the Component passes; a pass that does not fit records n/a. The report carries a PASSES line. D35: each entry is named by its skill, not its concern. Only that skill's own text covers its pass, including a reference file its routing row names; another skill's file cannot stand in for it. No verify.sh coverage lint. D38: a third result, `not run: <reason>`, records an installed pass skill that was not read; it leaves the part open and its RESULT PARTIAL.
 - **D21 New routes:** interface-review (builder; the part changed existing UI: review its own diff for regressions before reporting); find-animation-opportunities (design; after a screen is built, a motion round: the owner picks proposals, builders apply them with animate); improve-animations (design; the owner asks to improve existing motion: an audit plus plans that builders run).
 - **D22 Outcome loop.** `evals/retro/index.sh` and `compliance.sh` index design and design-builder sessions. A skill counts as loaded when its text came back in a tool result (its frontmatter `name:` line), never by a path in call arguments. A routed reference-file read also counts when the returned text matches that file on disk, as implemented by index.sh. After each batch they report passes run, skills that changed results, cost, peak context and owner corrections. D35: compliance.sh reads multiline LOADED and PASSES blocks, prints one mismatch per applied entry without its named skill in index.sh evidence (including concern-named entries), and exits non-zero on any mismatch.
 - **D23 Design agent skills (owner, 2026-11-03).** The design agent loads every installed skill, so the owner can invoke any of them by command in the pane. skill-gate shows its model no catalog (PI_VISIBLE_SKILLS=none in the agent's env block); routed skills still load by file read. design-builder keeps design-craft as its only skill.
@@ -77,17 +77,23 @@ The author’s remove-animations edits code. In this workflow the design agent a
 
 **D36 Design-craft trims (owner, 2026-11-06).** Keep one routing table with its agent column (D19). Delegate the DMD command recipe to its skill; keep D24 policy in the route and uncovered vault setup in direction.md. Builders read Gather facts only; attended design-agent grilling steps 2-5 live with the round mechanics in direction.md, with their completion criteria unchanged. Remove negative trigger restatements, preserving independent route and agent boundaries. design-craft is the published home for the report draft lifecycle, process cleanup, and final-message field block; local agent-file duplicates are removed separately. The Craft floor, PASSES evidence rule and per-gate Verify rule stay unchanged.
 
+**D37 Routing repair (retro of 529 sessions, 2026-12-08).** The installed design-taste-frontend (tasteskill 2.5) dropped references/app-screens.md, lint.mjs, inspect.mjs, draw.mjs and the app-screen house rules, and sessions read the missing files. Its routes now name only sections and scripts it ships: a Product row for the direction (design) and a Screen row for the house rules on a public page (both); on an app screen both record `n/a: app screen`, and the app-screen surface decides the look. One skill may hold one row per level. `scripts/check-routing-targets.mjs`, run by verify.sh, fails when the table or a surface file names a file, script or section that the installed skill lacks; a skill installed nowhere is listed, and fails only with `--strict`. Lookup tries every folder before `(missing)`; an installed skill not read is `(not run: <reason>)`. gridlines becomes a Screen pass (both) and imagegen an Any trigger (both). The Report template puts each LOADED and PASSES form on its own line.
+
+**D38 Not run (parent decision on the routing-repair review, 2026-12-08).** A PASSES entry has three forms: `applied: <change>`, `n/a: <observable fact>` and `not run: <reason>`. An installed skill that was not read is recorded as not run (a fired trigger: `(not run: <reason>)` in LOADED). A part with a not-run pass or fired trigger is not done: its RESULT is PARTIAL. evals/retro/passes.jq reads the third form; evals/score.sh fails such a pass as `not run`, and adds `DONE` when the run still claims DONE. The design-md fallback and direction.md name the Product row's option source for the surface instead of a taste-skill draw. design-qa's judgement rows no longer yield to taste-skill house rules that the installed skill does not have.
+
 ## Routing by question (D9, D19, D20)
 
 Pass rows run on every part of their level; trigger rows fire on their condition. design-craft/SKILL.md holds the live table with a Notes column; this is its decided content.
 
 | Level | Pass or trigger | Skill | Agent |
 |---|---|---|---|
-| Product | Pass: which overall look and house rules? | design-taste-frontend | both |
+| Product | Pass: which overall look? | design-taste-frontend | design |
 | Product | Pass: reference products, competitors, domain data | researcher (child agent) | design |
 | Product | Pass: how was a site the owner names built? | explain-interface | design |
 | Product | Trigger: the project has no DESIGN.md (create), or the brief calls its direction weak (improve) | design-md (optional) | design |
+| Screen, flow | Pass: house rules on a public page | design-taste-frontend | both |
 | Screen, flow | Pass: navigation, forms, multi-step flows, destructive actions | laws-of-ux | both |
+| Screen, flow | Pass: shared edges and centre lines across the screen's containers | gridlines | both |
 | Screen, flow | Pass: what here should move? | find-animation-opportunities | design |
 | Screen, flow | Pass: a review across domains | better-interface | builder |
 | Screen, flow | Trigger: a product illustration or demo on a page | stageshow | both |
@@ -120,6 +126,7 @@ Pass rows run on every part of their level; trigger rows fire on their condition
 | Primitive | Trigger: the work draws icons missing from the current set | icons | builder |
 | Any | Trigger: phone users | mobile-native | both |
 | Any | Trigger: marketing copy | copywriting (optional) | both |
+| Any | Trigger: the part needs a generated bitmap: photo, illustration, texture or mockup | imagegen | both |
 | Verify | Pass: every part | design-qa | both |
 | Verify | Trigger: any browser step | agent-browser | both |
 | Verify | Trigger: the owner reports jank, or the part adds a gesture | frames | builder |
@@ -141,8 +148,14 @@ The final message copies the report’s full field block (RESULT through ARTIFAC
 RESULT: DONE | PARTIAL (time | gate-open | decision | scope) | BLOCKED
 WORK: <surface>, <scope level>, <attended | headless>
 DIRECTION: <DESIGN.md path> | <open parts sent to the owner>
-LOADED: <trigger> -> <skill>, one per line, or "none fired"
-PASSES: <skill> -> applied: <change> | n/a: <fact>, one per line
+LOADED:
+<trigger> -> <skill>
+<trigger> -> <skill> (not run: <reason>)
+<trigger or pass> -> <skill> (missing)
+PASSES:
+<skill> -> applied: <change>
+<skill> -> n/a: <observable fact>
+<skill> -> not run: <reason>
 VERIFY: static <scanner exit, typecheck>; live <screenshot folder> | not allowed: <brief line>
 Gate <n>: PASS | FAIL | N-A — <evidence or reason>, one line per Gate 1-11
 FILES: <changed paths>
@@ -158,10 +171,10 @@ ARTIFACT: <absolute path>
 
 ## Acceptance
 
-1. `bash scripts/verify.sh` is green with new checks: every routed skill resolves under a D3 root on this machine or is marked optional; the floor rules are in SKILL.md; no backticked slash tokens in design-craft; the router names no skill outside the routing table, the surface files, skills.md and the D35 Craft passes evidence rule; every routing row has a Pass or Trigger kind and an agent (design | builder | both), one row per skill; `design-craft/surfaces/` holds app-screen, public-page and illustration with the two named headings; `design-craft/reference/` and `jobs/` are gone.
+1. `bash scripts/verify.sh` is green with new checks: every routed skill resolves under a D3 root on this machine or is marked optional; the floor rules are in SKILL.md; no backticked slash tokens in design-craft; the router names no skill outside the routing table, the surface files, skills.md and the D35 Craft passes evidence rule; every routing row has a Pass or Trigger kind and an agent (design | builder | both), one row per skill and level; every file, script, section and step the routing table and the surface files name inside an installed skill exists (D37); `design-craft/surfaces/` holds app-screen, public-page and illustration with the two named headings; `design-craft/reference/` and `jobs/` are gone.
 2. The design-qa contract tests and the live probe tests are green.
 3. Both agent descriptions contain no brief path; the design-builder allowlist is design-craft only; the design agent loads every skill with an empty model catalog (D23); the design agent can spawn researcher.
-4. Eval on the fixture app: 3 headless part briefs (a primitive set, a component, a screen) with a fixture DESIGN.md, x 3 models (Opus, Sonnet, GPT). In every run: every fired trigger's and applied pass's skill text appears in a tool result; no unfired, n/a or other agent's skill appears; PASSES has a result for every pass of the part's level; the static checks ran; a report exists, including runs that hit the time limit; screenshots came from the Chrome engine. Report cost and peak context against the sessions.tsv baseline. Plus one attended design-grilling session with the owner on the fixture.
+4. Eval on the fixture app: 3 headless part briefs (a primitive set, a component, a screen) with a fixture DESIGN.md, x 3 models (Opus, Sonnet, GPT). In every run: every fired trigger's and applied pass's skill text appears in a tool result; no unfired, n/a or other agent's skill appears; PASSES has a result, applied or n/a, for every pass of the part's level (a `not run` pass fails the run, D38); the static checks ran; a report exists, including runs that hit the time limit; screenshots came from the Chrome engine. Report cost and peak context against the sessions.tsv baseline. Plus one attended design-grilling session with the owner on the fixture.
 5. The installed copies in `~/.agents/skills` (design-craft, design-qa, laws-of-ux) match the repo after install.
 6. design-md routes for the design agent only: its Routing table row names the agent design, every eval expected file forbids it, and a design-builder with no DESIGN.md reports DECISION NEEDED (D24).
 

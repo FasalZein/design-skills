@@ -16,8 +16,10 @@ Install all of these. design-craft itself comes from FasalZein/design-skills: `n
 |---|---|---|---|
 | design-qa | Did the part pass the static and live checks? | FasalZein/design-skills | `npx skills add FasalZein/design-skills -g -s design-qa` |
 | laws-of-ux | Navigation, form, multi-step flow, destructive action | FasalZein/design-skills | `npx skills add FasalZein/design-skills -g -s laws-of-ux` |
-| design-taste-frontend | Which overall look and house rules? | Leonxlnx/taste-skill | `npx skills add Leonxlnx/taste-skill -g -s design-taste-frontend` |
+| design-taste-frontend | Which overall look, and which house rules on a public page? | Leonxlnx/taste-skill | `npx skills add Leonxlnx/taste-skill -g -s design-taste-frontend` |
 | stageshow | A product illustration or demo on a page | benjitaylor/skills | `npx skills add benjitaylor/skills -g -s stageshow` |
+| gridlines | Do the screen's containers share their edges and centre lines? | pritamux/gridlines | `npx skills add pritamux/gridlines -g -s gridlines` |
+| imagegen | The part needs a generated bitmap | edxeth/imagegen | `npx skills add edxeth/imagegen -g -s imagegen` |
 | explain-interface | How was a site the owner names built? | jakubkrehel/skills | `npx skills add jakubkrehel/skills -g -s explain-interface` |
 | build-design | Build from a Figma file or image | jakubkrehel/skills | `npx skills add jakubkrehel/skills -g -s build-design` |
 | variant | Structure, density, emphasis, type or voice is open | jakubkrehel/skills | `npx skills add jakubkrehel/skills -g -s variant` |

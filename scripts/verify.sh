@@ -61,6 +61,11 @@ grep -q -- '-0.03em' "$ROOT/design-qa/SKILL.md" || bad "design-qa no longer enfo
 # 6. Removed decisions stay removed
 grep -rn 'JetBrains Sans' "$ROOT" --include='*.md' >/dev/null 2>&1 && bad "JetBrains Sans reference resurfaced" || say "font availability rule holds"
 grep -n 'MUST use .AlertDialog' "$ROOT/design-qa/SKILL.md" >/dev/null 2>&1 && bad "AlertDialog mandate resurfaced" || true
+# Spec D37/D38: the installed taste skill has no app draw and no shadow, eyebrow or section-background house rules.
+grep -nE "house rules, those rules decide|yield to them" "$ROOT/design-qa/SKILL.md" >/dev/null && bad "design-qa rows yield to taste-skill house rules that do not exist" || say "design-qa rows run on public pages"
+grep -nE "design-taste-frontend draw|names? the draw" $DC_FILES >/dev/null && bad "design-craft still follows a taste-skill draw" || say "no taste-skill draw named"
+# The spec's report template keeps each PASSES form on its own line (D37, D38).
+grep -nE '^PASSES: .*\|' "$ROOT/docs/specs/design-workflow.md" >/dev/null && bad "spec Report template joins PASSES forms with a pipe" || say "spec Report template lists PASSES forms one per line"
 
 # 7. laws-of-ux stands alone (no cross-skill file pointers; skill-name mention in frontmatter description is fine)
 grep -nE '(design-craft|design-qa)/|reference/[a-z-]+\.md' "$ROOT/laws-of-ux/SKILL.md" >/dev/null 2>&1 && bad "laws-of-ux points into another skill's files" || say "laws-of-ux is self-contained"
@@ -130,13 +135,13 @@ else say "no backticked slash tokens in design-craft"; fi
 
 # 11. Every routed skill resolves under a D3 root on this machine, or its row is marked (optional).
 # Child agents are not skills. Every routed skill also has a row in skills.md (install table).
-# Every row is a Pass or a Trigger, names an agent (design | builder | both), and each skill has one row.
+# Every row is a Pass or a Trigger, names an agent (design | builder | both), and each skill has one row per level.
 TABLE=$(awk '/^## Routing table/{f=1;next} f&&/^## /{exit} f' "$DC" | grep '^| ' | grep -v '^| Level ' | grep -v '^|---')
 row_check() { awk -F'|' '{a=$5; gsub(/ /,"",a); k=$3; sub(/^ */,"",k); if (a!="design" && a!="builder" && a!="both") print "agent: " $0; if (k !~ /^(Pass|Trigger): /) print "kind: " $0}'; }
 BADROWS=$(echo "$TABLE" | row_check)
 [ -z "$BADROWS" ] || { bad "Routing table rows without a valid agent or Pass/Trigger kind:"; echo "$BADROWS"; }
-DUPS=$(echo "$TABLE" | cut -d'|' -f4 | sed 's/^ *//; s/ *$//; s/ .*//' | sort | uniq -d)
-[ -z "$DUPS" ] || bad "skills with more than one Routing table row: $DUPS"
+DUPS=$(echo "$TABLE" | awk -F'|' '{l=$2; s=$4; gsub(/^ +| +$/,"",l); sub(/^ +/,"",s); sub(/ .*/,"",s); print s " @ " l}' | sort | uniq -d)
+[ -z "$DUPS" ] || bad "skills with more than one Routing table row at one level: $DUPS"
 ROUTES=$(echo "$TABLE" | cut -d'|' -f4 | sed 's/^ *//; s/ *$//' | grep -v '(child agent)')
 [ -n "$ROUTES" ] || bad "design-craft Routing table has no skills"
 ROUTED=""; N=0
@@ -149,8 +154,9 @@ while IFS= read -r cell; do
 done <<EOF
 $ROUTES
 EOF
-[ "$N" -eq 39 ] || bad "expected 39 routed skills after D34, found $N"
-say "routed skills checked ($N)"
+NU=$(echo "$ROUTED" | tr ' ' '\n' | grep -v '^$' | sort -u | wc -l | tr -d ' ')
+[ "$NU" -eq 41 ] || bad "expected 41 routed skills (D34, then gridlines and imagegen), found $NU"
+say "routed skills checked ($NU skills, $N rows)"
 # D33: the public browser route replaces the local-only rule set; N follows the table above.
 echo "$TABLE" | grep -qF "| Verify | Trigger: any browser step | agent-browser | both |" \
   && say "official agent-browser route present" || bad "browser step must route to the official agent-browser skill"
@@ -166,6 +172,12 @@ for name in $ROUTED; do
   echo "$PROSE" | grep -qE -- "(^|[^A-Za-z0-9-])$name([^A-Za-z0-9-]|\$)" && bad "design-craft names $name outside the Routing table, surface pointers and Craft passes evidence rule"
 done
 say "skill names stay in the Routing table, surface pointers and Craft passes evidence rule"
+# 11b. Routing targets: every file, script and section that the Routing table and the surface files name inside
+# a skill exists in that skill's folder. A skill installed in no folder is listed, not failed (--strict fails it).
+if RTG=$(node "$ROOT/scripts/check-routing-targets.mjs" "$ROOT" 2>&1); then say "routing targets exist ($(echo "$RTG" | grep -c '^ok ') skills with targets)"
+  echo "$RTG" | grep '^not installed here:' | sed 's/^/verify: /'
+else bad "routing targets missing:"; echo "$RTG"; fi
+
 # 12-r. Retired routes stay retired (owner decision 25): no live text names pencil-design or its .pen source.
 # The spec keeps the record of the drop (docs/specs is not checked).
 RETIRED=$(grep -rnE --exclude-dir=node_modules --exclude-dir=.eval-runs -- 'pencil-design|\.lib\.pen\b|\.pen\b' \

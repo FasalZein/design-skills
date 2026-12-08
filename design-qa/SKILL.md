@@ -63,7 +63,7 @@ A stage is a faux product UI built with the stageshow skill: its copied `kit/` f
 
 ### Gate 1: Anti-Slop (Critical)
 
-Mechanical rows are scanner-automated; judgment rows apply the intent-and-repetition test — the treatment communicates state, hierarchy, focus, information, or brand meaning, and is bounded to a named role. On public pages built under design-taste-frontend's house rules, those rules decide shadows, eyebrows, monospace, thin rules, and section backgrounds; the matching rows here (Landing continuity, Kickers are bounded) yield to them.
+Mechanical rows are scanner-automated; judgment rows apply the intent-and-repetition test — the treatment communicates state, hierarchy, focus, information, or brand meaning, and is bounded to a named role.
 
 | Check | Pass Condition |
 |-------|---------------|

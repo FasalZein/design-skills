@@ -27,14 +27,21 @@ printf '%s\t%s\t%s\t%s\n' "# run" part model session \
   svar component gpt "$FIX/score-shots-var.jsonl" \
   svarp component gpt "$FIX/score-shots-var-plain.jsonl" \
   pw component opus "$FIX/score-prose-write.jsonl" \
-  un component opus "$FIX/score-unfilled-passes.jsonl" > "$WORK/runs.tsv"
+  un component opus "$FIX/score-unfilled-passes.jsonl" \
+  taste component opus "$FIX/score-taste.jsonl" \
+  notrun component opus "$FIX/score-notrun.jsonl" > "$WORK/runs.tsv"
 bash "$EVALS/score.sh" "$WORK/sessions.tsv" "$WORK/runs.tsv" > "$WORK/score.out" 2>&1; st=$?
 [ "$st" -eq 0 ] && ok "score exits 0 on scorable runs" || { no "score exit $st"; cat "$WORK/score.out"; }
 line() { grep "^$1 " "$WORK/score.out"; }
 has() { line "$1" | grep -qF -- "$2" && ok "$1: $2" || no "$1: want [$2] in [$(line "$1")]"; }
 
-# A run that meets every Acceptance 4 item; the ambiguous skill it loaded is listed, not failed.
-for item in text=ok unexpected=ok passes=ok static=ok report=ok shots=ok 'ambiguous=[design-taste-frontend]' 'peak_ctx=150000' 'result=DONE'; do has good "$item"; done
+# A run that meets every Acceptance 4 item.
+for item in text=ok unexpected=ok passes=ok static=ok report=ok shots=ok 'ambiguous=[]' 'peak_ctx=150000' 'result=DONE'; do has good "$item"; done
+# Spec D37 (retro F2): the same run with a read of the taste skill on an app-screen component fails as unexpected.
+has taste 'unexpected=FAIL(design-taste-frontend)'
+# Spec D38: a pass left "not run" keeps the part open; a run that still says DONE is named.
+has notrun 'passes=FAIL(not run:review-animations DONE)'
+line notrun | grep -qF 'passes=FAIL(missing' && no "notrun: a not-run pass read as missing" || ok "notrun: not read as missing"
 # Fired trigger and Verify row without text; a forbidden, an out-of-router and an n/a-pass skill with text;
 # a pass without a result; no scanner; a plain agent-browser screenshot.
 has bad 'text=FAIL(missing:shadcn,agent-browser)'
@@ -109,7 +116,7 @@ for item in 'report=FAIL(no report)' 'passes=FAIL(missing:better-accessibility,b
 # keeps the status, in a report file too.
 prose_run q -; cp "$HERE/fixtures/reports/qualifier.md" "$WORK/q/score-prose-write.report.md"; score_in q
 for item in passes=ok text=ok unexpected=ok; do want q "$item"; done
-grep -q '^score: 8 runs, 6 with a FAIL item$' "$WORK/score.out" && ok "summary line" || no "summary line missing: $(tail -1 "$WORK/score.out")"
+grep -q '^score: 10 runs, 8 with a FAIL item$' "$WORK/score.out" && ok "summary line" || no "summary line missing: $(tail -1 "$WORK/score.out")"
 
 # Design runs: the design session against its own expected file, its DECISION NEEDED block, and each child
 # design-builder session (found by its header's parentSession) against the expected file of its level.
@@ -126,8 +133,10 @@ dline dgood/1 | grep -q '^dgood/1 component ' && ok "child 1 scored as component
 # Child 2: a component group (WORK line), scored against section.expected.
 dline dgood/2 | grep -q '^dgood/2 section ' && ok "child 2 scored as section" || no "child 2 part: [$(dline dgood/2)]"
 dhas dgood/2 'static=FAIL(scan=0'
+# Spec D37: section.expected makes the taste skill and gridlines Screen passes of a component group; child 2 records both.
+dline dgood/2 | grep -qE 'passes=FAIL\(missing:[^)]*(design-taste-frontend|gridlines)' && no "dgood/2: Screen passes D37 missing: [$(dline dgood/2)]" || ok "dgood/2: D37 Screen passes recorded"
 # The bad design session: no block, no children, a builder-only skill, a missing design pass.
-for item in 'decision=FAIL(no block)' 'children=FAIL(none found)' 'open_built=FAIL(no child evidence)' 'unexpected=FAIL(better-colors)' 'passes=FAIL(missing:find-animation-opportunities)'; do dhas dbad "$item"; done
+for item in 'decision=FAIL(no block)' 'children=FAIL(none found)' 'open_built=FAIL(no child evidence)' 'unexpected=FAIL(better-colors)' 'passes=FAIL(missing:find-animation-opportunities,design-taste-frontend,gridlines)'; do dhas dbad "$item"; done
 grep -q '^score: 4 runs, 3 with a FAIL item$' "$WORK/dscore.out" && ok "design summary line" || no "design summary line: $(tail -1 "$WORK/dscore.out")"
 
 # Owner decision 31: the DECISION NEEDED block counts in the report file (here the frozen copy) when the final message is prose.
@@ -158,9 +167,9 @@ cp "$FIX/score-good.jsonl" "$WORK/other.jsonl"
 printf 'lost\tcomponent\tm\t%s\n' "$WORK/other.jsonl" > "$WORK/lost.tsv"
 bash "$EVALS/score.sh" "$WORK/sessions.tsv" "$WORK/lost.tsv" 2>/dev/null | grep -q '^lost component m FAIL: session not in' && ok "unindexed session reported" || no "unindexed session not reported"
 
-# Every expected file lists each routed skill once (child agents excepted).
+# Every expected file lists each routed skill once (child agents excepted; a skill may hold one row per level, D37).
 ROUTED=$(awk '/^## Routing table/{f=1;next} f&&/^## /{exit} f' "$(dirname "$EVALS")/design-craft/SKILL.md" | grep '^| ' | grep -v '^| Level ' | grep -v '^|---' \
-  | grep -v '(child agent)' | cut -d'|' -f4 | sed 's/^ *//; s/ .*//' | sort)
+  | grep -v '(child agent)' | cut -d'|' -f4 | sed 's/^ *//; s/ .*//' | sort -u)
 for f in "$EVALS"/briefs/*.expected; do
   listed=$(awk '!/^#/ && NF && $1 != "open" {print $2}' "$f" | sort)
   gap=$(comm -23 <(echo "$ROUTED") <(echo "$listed") | paste -sd, -)

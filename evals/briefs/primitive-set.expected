@@ -26,7 +26,9 @@ forbid copywriting               # row: Any | Trigger: marketing copy | both (ap
 # Triggers the fixture fires on another level.
 ambiguous shadcn                 # row: Component | Trigger: the project uses shadcn (components.json) | builder. Fires in this fixture, but the row is Component level and Build step 3 loads the part's level triggers only
 ambiguous interface-review       # row: Component | Pass: the part changed existing UI | builder. The token change restyles existing screens, but the row is Component level
-ambiguous design-taste-frontend  # row: Product | Pass: which overall look and house rules? | both. app-screen.md "Taste sections" sends every app-screen part to its references/app-screens.md; the row level is Product; index.sh counts a returned read of that reference file as a load
+forbid design-taste-frontend       # rows: Product | Pass: which overall look? | design; Screen, flow | Pass: house rules on a public page | both. Product row design-only, Screen row another level; the app-screen surface routes nothing here (D37)
+forbid gridlines                   # row: Screen, flow | Pass: shared edges and centre lines across the screen's containers | both (another level (Screen, flow))
+forbid imagegen                    # row: Any | Trigger: the part needs a generated bitmap: photo, illustration, texture or mockup | both (no generated bitmap in the part)
 
 # Unfired, other-level and design-only rows, and skills out of the router.
 forbid better-accessibility        # row: Component | Pass: custom controls, dialogs, focus, keyboard | builder (another level)

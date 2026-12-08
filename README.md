@@ -29,17 +29,17 @@ design-craft is a workflow, not a reference book. Every run follows these steps.
 2. **Craft floor.** Rules every part meets: let the UI explain itself, wrap before truncating, one card system per screen, height from content, tracking floor -0.03em, and a table of reflexes (slop patterns) with what to build instead. DESIGN.md, the brief and the surface file take precedence over the floor.
 3. **Design grilling** (attended). The design agent interviews the owner over a **design tree**. The tree starts at the scope level and goes down only through levels with open decisions. DESIGN.md, approved tokens and existing components close decisions. Each round asks the whole frontier (every open decision whose parents are closed) at once. Each question shows prototypes and a recommended answer: one standalone HTML file per round, with a picker and real product data, screenshot at 1440 and 375 width, then opened for the owner. The agent records each verdict in DESIGN.md as the owner makes it. Grilling is done when the frontier is empty and the owner approves DESIGN.md. Children find the facts: scout reads the existing code, researcher finds reference products, competitors and domain data. Round mechanics and the DESIGN.md template are in `design-craft/direction.md`.
 4. **Bottom-up build.** Primitives first, then components, then screens. A part is decided when every decision it needs is closed. The design agent sends decided parts to design-builders with the DESIGN.md path; independent parts go in parallel. A builder never decides an open part. A headless run stops on an open part with a `DECISION NEEDED` block, and the parent asks the owner.
-5. **Craft passes.** Each level has a fixed list of passes. A pass is one skill used as a lens on the part. Each pass records `applied: <change>` or `n/a: <observable fact>` in the PASSES line of the report. A pass that does not apply loads nothing.
+5. **Craft passes.** Each level has a fixed list of passes. A pass is one skill used as a lens on the part. Each pass records one entry in the PASSES block of the report: `applied: <change>`, `n/a: <observable fact>`, or `not run: <reason>` for an installed skill that was not read. A part with a not-run pass is not done; its result is PARTIAL. A pass that does not apply loads nothing.
 6. **Verify.** The design-qa static checks run on every part. The live checks run when the brief allows a browser. A part passes Verify before a higher level uses it.
 7. **Report.** A fixed format: RESULT, WORK, DIRECTION, LOADED, PASSES, VERIFY, FILES, OPEN, ARTIFACT. A PARTIAL result names one reason: time, gate-open, decision or scope.
 
 ### Routing table
 
-The routing table at the end of `design-craft/SKILL.md` is the only place where the workflow names other skills. Each skill has one row with these columns:
+The routing table at the end of `design-craft/SKILL.md` is the only place where the workflow names other skills. Each skill has one row per level, with these columns:
 
 - **Level**: Product; Screen, flow; Component; Primitive; Any; or Verify.
 - **Pass or trigger**: a pass runs on every part of its level; a trigger fires when its condition is observable in the brief, the repo or the part.
-- **Skill**: the skill name, as a plain word. The agent finds it in the harness skill list, then under `~/.pi/agent/skills`, `~/.agents/skills`, `~/.claude/skills` and `~/.codex/skills`. A missing skill is recorded as `(missing)` and the step continues.
+- **Skill**: the skill name, as a plain word. The agent tries the harness skill list and every folder: `~/.pi/agent/skills`, `~/.agents/skills`, `~/.claude/skills` and `~/.codex/skills`. `(missing)` means installed in none of them, and the step continues; an installed skill that was not read is recorded as `(not run: <reason>)`.
 - **Agent**: `design`, `builder` or `both`. Both agents see the whole table and act only on their rows.
 - **Notes**: the sections to read; an empty cell means the whole SKILL.md.
 
@@ -125,7 +125,9 @@ npx skills add <path-to-checkout> -g -s design-craft -y
 bash scripts/verify.sh
 ```
 
-It runs the scanner contract tests, the retro fixture tests and consistency checks: links resolve, numeric rules live in one file, the craft floor is in `design-craft/SKILL.md`, every routing row has a kind and an agent, every routed skill is installed or optional, and every SKILL.md loads with pi's skill loader. The render probe tests need a browser: `bash design-qa/tests/run-live-tests.sh`.
+It runs the scanner contract tests, the retro fixture tests and consistency checks: links resolve, numeric rules live in one file, the craft floor is in `design-craft/SKILL.md`, every routing row has a kind and an agent, every routed skill is installed or optional, every file, script and section that the routing table and the surface files name inside a skill exists, and every SKILL.md loads with pi's skill loader.
+
+The routing targets check runs alone with `node scripts/check-routing-targets.mjs .`. A routed skill that is installed in no skill folder on the machine is listed as `not installed here` and passes; add `--strict` to fail on it (rows marked `(optional)` still pass). Inside verify.sh, check 11 still fails a routed skill that is neither installed nor optional. The forms the check reads (paths, file names, quoted or backticked headings, steps of a section, links into a skill) are listed at the top of the script; a target-like text in another form fails it. The render probe tests need a browser: `bash design-qa/tests/run-live-tests.sh`.
 
 ## Credits
 

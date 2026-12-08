@@ -14,9 +14,9 @@ The design-qa scanner reports a stock token layer as `STOCK_TOKEN`.
 
 Done when the draft names the grade and, for stock, the token changes.
 
-## Taste sections
+## Look
 
-design-taste-frontend owns this surface's look through its references/app-screens.md, not its page run. Read that file whole while you gather facts. When the overall look is open, its app draw (`draw.mjs --app`) deals the round's options. Its "13. House rules for app screens" and its KPI (5), chart (6) and table (7) sections apply at Build and as the Screen pass.
+The installed design-taste-frontend builds public pages and has no app-screen draw or app-screen rules, so its Product and Screen rows record `n/a: app screen` here. The Design Decision Gate below and the recipes decide this surface's look. No recipe holds rules for KPI rows or tables.
 
 ## Design Decision Gate
 
