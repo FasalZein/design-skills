@@ -2,6 +2,9 @@
 # Per-session checks and a batch summary for design and design-builder sessions since a start time.
 # Usage: evals/retro/compliance.sh [SINCE] [sessions.tsv]   (SINCE like 2026-10-23T13; TSV from index.sh)
 # Exit 1 on unreadable input, PARSE_FAIL rows, or applied passes without their own skill text.
+# Evidence is the index's skills_returned column, so compliance and index.sh keep one definition: tool-result text
+# (also after JSON decoding), owner /skill:name messages and injected <skill name> blocks (design-routing spec Part 3).
+# The columns index.sh adds after file are ignored here.
 set -o pipefail
 SINCE=${1:-2026-10-23T13}
 TSV=${2:-$HOME/.pi/artifacts/retro/sessions.tsv}
@@ -15,7 +18,7 @@ FAILS=$(grep -c '^PARSE_FAIL' "$TSV")
 # Empty fields become "-": read with IFS=tab would merge them.
 ROWS=$(awk -F'\t' -v OFS='\t' -v s="$SINCE" 'NR>1 && $1>=s && ($2=="design"||$2=="design-builder") {for(i=1;i<=NF;i++) if($i=="") $i="-"; print}' "$TSV" | sort) || exit 1
 echo "== sessions since $SINCE: $(printf '%s\n' "$ROWS" | grep -c .)"
-while IFS=$'\t' read -r start agent model _ _ user _ _ _ _ _ _ returned _ asks _ _ _ _ _ f; do
+while IFS=$'\t' read -r start agent model _ _ user _ _ _ _ _ _ returned _ asks _ _ _ _ _ f _; do
   [ -n "$f" ] || continue
   # Freeze codemode reports beside the session, as in score.sh; never parse JavaScript source.
   report=${f%.jsonl}.report.md

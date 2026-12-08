@@ -249,5 +249,110 @@ awk -F'\t' 'NR==1 || $14==1' "$WORK/refs.tsv" > "$WORK/refs-ok.tsv"
 PI_SESSIONS_DIR="$WORK/refs" bash "$RETRO/compliance.sh" 2026-11-03 "$WORK/refs-ok.tsv" >"$WORK/refs-ok.log" 2>&1 && ok "D35 evidenced applied and n/a passes exit 0" || no "D35 evidenced passes rejected"
 grep -q 'passes=1 applied/1 n/a' "$WORK/refs-ok.log" && ok "D35 frozen report supplies PASSES" || no "D35 frozen report not read"
 
+# design-routing spec Part 3 "The skill's text was returned" (slice 3): an owner /skill:name custom message, an injected
+# <skill name> block closed by a </skill> line, and JSON-escaped text in a tool result count; an unclosed block and an
+# error result do not. Part 6 row 1: skill_context names the skill folder of a <skill_dir> in a successful tool
+# result; skill_probes counts ls/find/wc/test calls on a skills folder (routing-options.md F3, F4).
+mkdir -p "$WORK/s3"
+meta() { jq -cn --arg t "$1" --arg a "${2:-design-builder}" '{type:"custom",customType:"pi-subagents_launch_metadata",timestamp:"2026-12-08T10:00:00.000Z",data:{agent:$a,model:"m/ref",title:$t,timeout:3600,timeoutWarnThreshold:"80%"}}'; }
+user() { jq -cn --arg x "$1" --arg ts "${2:-2026-12-08T10:00:01.000Z}" '{type:"message",timestamp:$ts,message:{role:"user",content:[{type:"text",text:$x}]}}'; }
+say() { jq -cn --arg x "$1" --arg ts "${2:-2026-12-08T10:10:00.000Z}" '{type:"message",timestamp:$ts,message:{role:"assistant",content:[{type:"text",text:$x}],usage:{input:5}}}'; }
+call() { jq -cn --arg id "$1" --arg n "$2" --argjson a "$3" '{type:"message",timestamp:"2026-12-08T10:01:00.000Z",message:{role:"assistant",content:[{type:"toolCall",id:$id,name:$n,arguments:$a}],usage:{input:5}}}'; }
+res() { jq -cn --arg id "$1" --arg x "$2" --argjson e "${3:-false}" '{type:"message",timestamp:"2026-12-08T10:01:01.000Z",message:{role:"toolResult",toolCallId:$id,isError:$e,content:[{type:"text",text:$x}]}}'; }
+rec() { jq -cn --argjson d "$1" '{type:"custom",customType:"design-routing",timestamp:"2026-12-08T10:02:00.000Z",data:$d}'; }
+{ meta "s1 owner skill"; user "brief"
+  jq -cn '{type:"custom_message",customType:"skill",content:"<skill name=\"alpha\">body</skill>",display:true,details:{skills:[{name:"alpha",filePath:"/home/u/skills/alpha/SKILL.md"}]},timestamp:"2026-12-08T10:00:02.000Z"}'
+  say $'RESULT: DONE\nPASSES:\nalpha -> applied: tighter grid'; } > "$WORK/s3/s1-owner.jsonl"
+{ meta "s2 injected"; user $'<skill name="beta">\nReferences are relative to /home/u/skills/beta.\n# Beta\n</skill>\nbrief: the block <skill name="gamma"> is quoted, not injected'
+  say $'RESULT: DONE\nPASSES:\nbeta -> applied: shorter labels'; } > "$WORK/s3/s2-injected.jsonl"
+{ meta "s3 json escaped"; user "brief"; call t1 codemode '{"code":"return [await tools.read({path:\"x\"})]"}'
+  res t1 '["---\nname: delta\ndescription: a test skill\n---\n# Delta"]'; say "RESULT: DONE"; } > "$WORK/s3/s3-json.jsonl"
+{ meta "s4 context"; user "brief"; call t1 read '{"path":"/home/u/skills/epsilon/SKILL.md"}'
+  res t1 $'<skill_context>\n  <skill_dir>/home/u/.agents/skills/epsilon</skill_dir>\n</skill_context>\nbody'
+  call t2 read '{"path":"/home/u/skills/zeta/SKILL.md"}'; res t2 $'<skill_context>\n  <skill_dir>/home/u/skills/zeta</skill_dir>\n</skill_context>' true
+  call t3 bash '{"command":"ls /home/u/.pi/agent/skills/eta"}'; res t3 "x"
+  call t4 bash '{"command":"wc -c /home/u/.agents/skills/eta/SKILL.md"}'; res t4 "x"
+  call t5 bash '{"command":"cat /home/u/skills/eta/SKILL.md"}'; res t5 "x"; say "RESULT: DONE"; } > "$WORK/s3/s4-context.jsonl"
+# Part 6 "Records": two fired rows, keyboard's text came back; one level, one trigger, one failure note; two claim
+# notes, the first fixed (keyboard read and applied with its text), the second not (icons applied without text);
+# two final facts name icons and laws-of-ux.
+{ meta "s5 records"; user "brief"
+  rec '{"kind":"fact","toolCallId":"t1","tool":"write","path":"/a/x.tsx","facts":{"traces":[{"level":"Component","skill":"keyboard"},{"level":"Primitive","skill":"icons"}]}}'
+  rec '{"kind":"fact","toolCallId":"t2","tool":"write","path":"/a/r.md","facts":{"report":{"path":"/a/r.md","flagged":["keyboard"]}}}'
+  rec '{"kind":"note","noteKind":"claim","key":"k1"}'
+  rec '{"kind":"note","noteKind":"level","key":"k2"}'
+  rec '{"kind":"note","noteKind":"trigger","key":"k3"}'
+  rec '{"kind":"note","noteKind":"failure","key":"k4"}'
+  call t3 read '{"path":"/home/u/skills/keyboard/SKILL.md"}'; res t3 $'---\nname: keyboard\ndescription: keys\n---\n# Keyboard'
+  rec '{"kind":"fact","toolCallId":"t4","tool":"write","path":"/a/r.md","facts":{"report":{"path":"/a/r.md","flagged":["icons"]}}}'
+  rec '{"kind":"note","noteKind":"claim","key":"k5"}'
+  rec '{"kind":"fact","facts":{"final":{"flagged":["icons","laws-of-ux"]}}}'
+  rec '{"kind":"fact","facts":{"final":{"flagged":["icons"]}}}'
+  say $'RESULT: DONE\nPASSES:\nkeyboard -> applied: focus trap\nicons -> applied: one set'; } > "$WORK/s3/s5-records.jsonl"
+PI_SESSIONS_DIR="$WORK/s3" bash "$RETRO/index.sh" "$WORK/s3.tsv" >"$WORK/s3.log" 2>&1 && ok "index on slice-3 fixtures exits 0" || { no "index on slice-3 fixtures"; cat "$WORK/s3.log"; }
+TSV="$WORK/s3.tsv"
+expect "s1 owner skill" skills_returned alpha
+expect "s2 injected" skills_returned beta
+expect "s3 json escaped" skills_returned delta
+expect "s4 context" skill_context epsilon
+expect "s4 context" skills_returned ""
+expect "s4 context" skill_probes 2
+expect "s5 records" rows_fired "Component:keyboard;Primitive:icons"
+expect "s5 records" rows_loaded "Component:keyboard"
+expect "s5 records" routing_notes 2
+expect "s5 records" claim_notes 2
+expect "s5 records" claim_notes_fixed 1
+expect "s5 records" final_only_claims 2
+expect "s1 owner skill" routing_notes 0
+expect "s1 owner skill" rows_fired ""
+# compliance keeps index.sh's definition: owner and injected skills cover their applied passes (routing-options.md F8).
+awk -F'\t' 'NR==1 || $20 ~ /^s[12] /' "$TSV" > "$WORK/s3-12.tsv"
+PI_SESSIONS_DIR="$WORK/s3" bash "$RETRO/compliance.sh" 2026-12-08 "$WORK/s3-12.tsv" >"$WORK/s3-comp.log" 2>&1 && ! grep -q '^MISMATCH' "$WORK/s3-comp.log" && ok "compliance: owner and injected skills cover their passes" || { no "compliance on owner and injected skills"; cat "$WORK/s3-comp.log"; }
+PI_SESSIONS_DIR="$WORK/s3" bash "$RETRO/compliance.sh" 2026-12-08 "$WORK/s3.tsv" >"$WORK/s3-comp2.log" 2>&1
+grep -qF 'pass=[icons] applied without own skill text' "$WORK/s3-comp2.log" && ! grep -qF 'pass=[keyboard]' "$WORK/s3-comp2.log" && ok "compliance flags icons, not keyboard, in s5" || { no "compliance s5"; cat "$WORK/s3-comp2.log"; }
+
+# clock.sh (spec Part 6 row 4; zero-skill-and-loading.md finding 1, builders-not-done.md finding 1).
+# k1: PARTIAL (time) after 10 minutes in one segment (interrupt at 48 = 3600 s x 80%): early; LOADED names time;
+#     thinking at minute 5 says "10 minutes in" (2.0x) and "15 minutes used" (3.0x).
+# k2: PARTIAL (time) with a follow-up user message: not early. k3: DONE, LOADED without time. k4: design, no LOADED.
+mkdir -p "$WORK/clock"
+think() { jq -cn --arg x "$1" --arg ts "$2" '{type:"message",timestamp:$ts,message:{role:"assistant",content:[{type:"thinking",thinking:$x}],usage:{input:5}}}'; }
+{ meta k1; user brief; think "about 10 minutes in, and 15 minutes used on the grid" 2026-12-08T10:05:00.000Z
+  say $'RESULT: PARTIAL (time)\nLOADED: better-writing (not loaded: time)\nPASSES:\nbetter-writing -> not run: time'; } > "$WORK/clock/k1.jsonl"
+{ meta k2; user brief; user "go on" 2026-12-08T10:03:00.000Z; say $'RESULT: PARTIAL\nreason: time ran out\nLOADED: none (time)'; } > "$WORK/clock/k2.jsonl"
+{ meta k3; user brief; say $'RESULT: DONE\nLOADED: alpha\nVERIFY: ok'; } > "$WORK/clock/k3.jsonl"
+{ meta k4 design; user brief; say "RESULT: DONE"; } > "$WORK/clock/k4.jsonl"
+PI_SESSIONS_DIR="$WORK/clock" bash "$RETRO/index.sh" "$WORK/clock.tsv" >/dev/null 2>&1
+PI_SESSIONS_DIR="$WORK/clock" bash "$RETRO/clock.sh" "$WORK/clock.tsv" >"$WORK/clock.log" 2>&1; st=$?
+[ "$st" -eq 0 ] && ok "clock exits 0" || { no "clock exit $st"; cat "$WORK/clock.log"; }
+grep -q '^loaded_time: 2 of 3 final LOADED fields name time' "$WORK/clock.log" && ok "clock loaded_time 2 of 3" || no "clock loaded_time: $(grep loaded_time "$WORK/clock.log")"
+grep -q '^partial_time_early: 1 of 2 ' "$WORK/clock.log" && ok "clock partial_time_early 1 of 2" || no "clock partial_time_early: $(grep partial_time "$WORK/clock.log")"
+grep -q '^guess_statements: 2 in 1 sessions; above 1.5x 2, 0.67-1.5x 0, below 0.67x 0$' "$WORK/clock.log" && ok "clock guess statements" || no "clock guesses: $(grep guess_st "$WORK/clock.log")"
+grep -q '^guess_ratio_median: 2.50x$' "$WORK/clock.log" && ok "clock median 2.50x" || no "clock median: $(grep median "$WORK/clock.log")"
+PI_SESSIONS_DIR="$WORK/clock" bash "$RETRO/clock.sh" "$WORK/missing.tsv" >/dev/null 2>&1 && no "clock with a missing TSV exits 0" || ok "clock with a missing TSV exits nonzero"
+
+# ui-edits.sh (spec Part 6 row 5, root-ui-work.md): a root edits a.tsx directly and b.css through codemode, with no
+# design skill; its test file and a .ts file are no UI edit. A worker child edits c.vue after a call naming
+# skills/design-qa. A design-builder child, launched after the root's ui-edit note, edits d.tsx with design-craft
+# injected. A root under /tmp is a smoke test and is left out.
+mkdir -p "$WORK/ui/p"
+hdr() { jq -cn --arg c "$1" --arg p "$2" --arg ts "$3" '{type:"session",timestamp:$ts,cwd:$c} + (if $p == "" then {} else {parentSession:$p} end)'; }
+R="$WORK/ui/p/2026-12-01T10-00-00-000Z_root.jsonl"
+{ hdr /home/u/app "" 2026-12-01T10:00:00.000Z; call t1 edit '{"path":"src/a.tsx"}'; call t2 write '{"path":"src/a.test.tsx"}'; call t3 edit '{"path":"src/x.ts"}'
+  call t4 codemode '{"code":"await tools.write({ path: \"src/b.css\", content: \"\" })"}'
+  jq -cn '{type:"custom",customType:"design-routing",timestamp:"2026-12-01T10:05:00.000Z",data:{kind:"note",noteKind:"ui-edit",key:"u"}}'; } > "$R"
+{ hdr /home/u/app "$R" 2026-12-01T10:02:00.000Z; jq -cn '{type:"custom",customType:"pi-subagents_launch_metadata",data:{agent:"worker"}}'
+  call t1 read '{"path":"/home/u/skills/design-qa/SKILL.md"}'; call t2 edit '{"path":"src/c.vue"}'; } > "$WORK/ui/p/2026-12-01T10-02-00-000Z_worker.jsonl"
+{ hdr /home/u/app "$R" 2026-12-01T10:06:00.000Z; jq -cn '{type:"custom",customType:"pi-subagents_launch_metadata",data:{agent:"design-builder"}}'
+  user $'<skill name="design-craft">\n# Design craft\n</skill>'; call t1 write '{"path":"src/d.tsx"}'; } > "$WORK/ui/p/2026-12-01T10-06-00-000Z_builder.jsonl"
+{ hdr /tmp/smoke "" 2026-12-01T11:00:00.000Z; call t1 edit '{"path":"x.tsx"}'; } > "$WORK/ui/p/2026-12-01T11-00-00-000Z_smoke.jsonl"
+{ hdr /home/u/app "" 2026-10-01T10:00:00.000Z; call t1 edit '{"path":"old.tsx"}'; } > "$WORK/ui/p/2026-10-01T10-00-00-000Z_old.jsonl"
+PI_SESSIONS_DIR="$WORK/ui" bash "$RETRO/ui-edits.sh" 2026-11-08 >"$WORK/ui.log" 2>&1; st=$?
+[ "$st" -eq 0 ] && ok "ui-edits exits 0" || { no "ui-edits exit $st"; cat "$WORK/ui.log"; }
+for want in 'ui_sessions: 1 roots' 'ui_edits_no_design_skill: 2 of 4 (50%)' 'workers_with_ui_edits: 1; read a design skill: 1' \
+  'ui_edit_notes: 1 roots; followed by a design or design-builder launch: 1' 'actor root: 2 UI edits in 1 sessions with edits; 0 of those'; do
+  grep -qF "$want" "$WORK/ui.log" && ok "ui-edits: $want" || { no "ui-edits: want [$want]"; cat "$WORK/ui.log"; }
+done
+
 echo "----"
 [ "$FAILS" -eq 0 ] && { echo "retro tests: PASS"; exit 0; } || { echo "retro tests: $FAILS failure(s)"; exit 1; }
