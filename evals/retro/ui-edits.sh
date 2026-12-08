@@ -49,11 +49,14 @@ OUT=$(while read -r f; do
        | map(select(("/" + .) | test($nameEnd))) | unique) as $ds
     | ([ .[] | select(.type=="custom" and .customType=="design-routing" and .data.kind=="note" and .data.noteKind=="ui-edit") | .timestamp ] | first // "-") as $note
     | [ $f, ($h.parentSession // "-" | sub(".*/";"")), ($h.cwd // "-"), (if $agent == "" then "-" else $agent end),
-        ($edits|length), (if ($ds|length) > 0 then "yes" else "no" end), ($h.timestamp // "-"), $note ] | @tsv' "$f" || echo "FAIL	$f"
+        ($edits|length), (if ($ds|length) > 0 then "yes" else "no" end), ($h.timestamp // "-"), $note ] | @tsv' "$f" \
+    || printf 'FAIL\t%s\t%s\n' "$f" "$(head -n1 "$f" | jq -r '[(.parentSession // "-" | sub(".*/";"")), (.cwd // "-")] | @tsv' 2>/dev/null || printf '?\t?')"
 done < "$LIST") || exit 1
 FAILS=$(printf '%s\n' "$OUT" | grep -c '^FAIL')
 [ "$FAILS" -eq 0 ] || echo "ui-edits: $FAILS session file(s) unreadable" >&2
-printf '%s\n' "$OUT" | grep -v '^FAIL' | awk -F'\t' '
+# An unreadable file is dropped; an unreadable root drops its children from the root set. Both are named in the output.
+printf '%s\n' "$OUT" | awk -F'\t' '
+  $1=="FAIL" { n=$2; sub(/.*\//,"",n); nf++; fname[nf]=$2; froot[nf]=($3=="-" && $4 !~ /^\/(private\/)?tmp(\/|$)/); if (froot[nf]) badroot[n]=1; next }
   NF<8 {next}
   { n=$1; sub(/.*\//,"",n); file[NR]=n; par[NR]=$2; cwd[NR]=$3; ag[NR]=$4; ed[NR]=$5; ds[NR]=$6; st[NR]=$7; note[NR]=$8; N=NR
     if ($2=="-" && $3 !~ /^\/(private\/)?tmp(\/|$)/) root[n]=NR }
@@ -67,10 +70,13 @@ printf '%s\n' "$OUT" | grep -v '^FAIL' | awk -F'\t' '
         if (ed[x]>0) { S[k]++; if (ds[x]=="yes") D[k]++; else Z+=ed[x] } }
       first=""; if (note[i]!="-") first=note[i]
       for (j=1;j<=c;j++) { x=ids[j]; if (ag[x]=="worker" && note[x]!="-" && (first=="" || note[x]<first)) first=note[x] }
-      if (first!="") { nn++; for (j=1;j<=c;j++) { x=ids[j]; if ((ag[x]=="design" || ag[x]=="design-builder") && st[x] > first) { nf++; break } } } }
+      if (first!="") { nn++; for (j=1;j<=c;j++) { x=ids[j]; if ((ag[x]=="design" || ag[x]=="design-builder") && st[x] > first) { nlf++; break } } } }
     printf "ui_sessions: %d roots (root or direct child edited a UI file, or design/design-builder launched)\n", nui
     for (k in E) printf "actor %s: %d UI edits in %d sessions with edits; %d of those sessions had a design skill\n", k, E[k], S[k], D[k]+0
     printf "ui_edits_no_design_skill: %d of %d (%.0f%%)\n", Z, T, (T ? 100*Z/T : 0)
     printf "workers_with_ui_edits: %d; read a design skill: %d\n", S["worker"]+0, D["worker"]+0
-    printf "ui_edit_notes: %d roots; followed by a design or design-builder launch: %d\n", nn+0, nf+0 }' | sort
+    printf "ui_edit_notes: %d roots; followed by a design or design-builder launch: %d\n", nn+0, nlf+0
+    nd=0; for (i=1;i<=nf;i++) { nd++; printf "dropped: %s (unreadable%s)\n", fname[i], froot[i] ? ", a root" : "" }
+    for (i=1;i<=N;i++) if (par[i] in badroot) { nd++; printf "dropped: %s (child of unreadable root %s)\n", file[i], par[i] }
+    printf "dropped_sessions: %d\n", nd }' | sort
 [ "$FAILS" -eq 0 ] || exit 1

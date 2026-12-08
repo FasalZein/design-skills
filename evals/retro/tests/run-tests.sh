@@ -289,10 +289,30 @@ rec() { jq -cn --argjson d "$1" '{type:"custom",customType:"design-routing",time
   rec '{"kind":"fact","facts":{"final":{"flagged":["icons","laws-of-ux"]}}}'
   rec '{"kind":"fact","facts":{"final":{"flagged":["icons"]}}}'
   say $'RESULT: DONE\nPASSES:\nkeyboard -> applied: focus trap\nicons -> applied: one set'; } > "$WORK/s3/s5-records.jsonl"
+# An opening line without its </skill> line is no injected block; an error result with frontmatter is no load
+# (spec Part 3, P-E2); a SKILL.md folder that differs from the frontmatter name in the result names no skill.
+{ meta "s6 unclosed block"; user $'<skill name="theta">\n# Theta, cut before its closing line'; say "RESULT: DONE"; } > "$WORK/s3/s6-unclosed.jsonl"
+{ meta "s7 error result"; user "brief"; call t1 bash '{"command":"cat /home/u/skills/iota/SKILL.md && false"}'
+  res t1 $'---\nname: iota\ndescription: a test skill\n---\n## Use\nbody\nexit code 1' true; say "RESULT: DONE"; } > "$WORK/s3/s7-error.jsonl"
+{ meta "s8 folder name"; user "brief"; call t1 read '{"path":"/home/u/brand/folder-x/SKILL.md"}'
+  res t1 $'---\nname: real-name\ndescription: a brand skill\n---\n## When\nuse it for pages'; say "RESULT: DONE"; } > "$WORK/s3/s8-folder.jsonl"
+# Spec R8 in compliance: "break-ui (+ fix)" names break-ui; "alpha / kappa" names alpha and kappa.
+{ meta "s9 pass names"; user "brief"; call t1 read '{"path":"/home/u/skills/break-ui/SKILL.md"}'
+  res t1 $'---\nname: break-ui\ndescription: d\n---'; call t2 read '{"path":"/home/u/skills/alpha/SKILL.md"}'
+  res t2 $'---\nname: alpha\ndescription: d\n---'
+  say $'RESULT: DONE\nPASSES:\nbreak-ui (+ fix) -> applied: wrapped long names\nalpha / kappa -> applied: grid and copy'; } > "$WORK/s3/s9-names.jsonl"
 PI_SESSIONS_DIR="$WORK/s3" bash "$RETRO/index.sh" "$WORK/s3.tsv" >"$WORK/s3.log" 2>&1 && ok "index on slice-3 fixtures exits 0" || { no "index on slice-3 fixtures"; cat "$WORK/s3.log"; }
 TSV="$WORK/s3.tsv"
-expect "s1 owner skill" skills_returned alpha
-expect "s2 injected" skills_returned beta
+# Repair 1 (review of e9f75ea): owner and injected skills go to skills_injected; skills_returned stays tool results.
+expect "s1 owner skill" skills_injected alpha
+expect "s1 owner skill" skills_returned ""
+expect "s1 owner skill" skill_count 0
+expect "s2 injected" skills_injected beta
+expect "s2 injected" skills_returned ""
+expect "s6 unclosed block" skills_injected ""
+expect "s7 error result" skills_returned ""
+expect "s7 error result" skill_count 0
+expect "s8 folder name" skills_returned real-name
 expect "s3 json escaped" skills_returned delta
 expect "s4 context" skill_context epsilon
 expect "s4 context" skills_returned ""
@@ -310,6 +330,7 @@ awk -F'\t' 'NR==1 || $20 ~ /^s[12] /' "$TSV" > "$WORK/s3-12.tsv"
 PI_SESSIONS_DIR="$WORK/s3" bash "$RETRO/compliance.sh" 2026-12-08 "$WORK/s3-12.tsv" >"$WORK/s3-comp.log" 2>&1 && ! grep -q '^MISMATCH' "$WORK/s3-comp.log" && ok "compliance: owner and injected skills cover their passes" || { no "compliance on owner and injected skills"; cat "$WORK/s3-comp.log"; }
 PI_SESSIONS_DIR="$WORK/s3" bash "$RETRO/compliance.sh" 2026-12-08 "$WORK/s3.tsv" >"$WORK/s3-comp2.log" 2>&1
 grep -qF 'pass=[icons] applied without own skill text' "$WORK/s3-comp2.log" && ! grep -qF 'pass=[keyboard]' "$WORK/s3-comp2.log" && ok "compliance flags icons, not keyboard, in s5" || { no "compliance s5"; cat "$WORK/s3-comp2.log"; }
+[ "$(grep -c '^MISMATCH .*pass=\[kappa\]' "$WORK/s3-comp2.log")" -eq 1 ] && ! grep -qF 'pass=[break-ui' "$WORK/s3-comp2.log" && ! grep -qF 'pass=[alpha' "$WORK/s3-comp2.log" && ok "compliance R8: break-ui (+ fix) is break-ui; alpha / kappa flags kappa only" || { no "compliance R8 names"; grep MISMATCH "$WORK/s3-comp2.log"; }
 
 # clock.sh (spec Part 6 row 4; zero-skill-and-loading.md finding 1, builders-not-done.md finding 1).
 # k1: PARTIAL (time) after 10 minutes in one segment (interrupt at 48 = 3600 s x 80%): early; LOADED names time;
@@ -319,14 +340,21 @@ mkdir -p "$WORK/clock"
 think() { jq -cn --arg x "$1" --arg ts "$2" '{type:"message",timestamp:$ts,message:{role:"assistant",content:[{type:"thinking",thinking:$x}],usage:{input:5}}}'; }
 { meta k1; user brief; think "about 10 minutes in, and 15 minutes used on the grid" 2026-12-08T10:05:00.000Z
   say $'RESULT: PARTIAL (time)\nLOADED: better-writing (not loaded: time)\nPASSES:\nbetter-writing -> not run: time'; } > "$WORK/clock/k1.jsonl"
-{ meta k2; user brief; user "go on" 2026-12-08T10:03:00.000Z; say $'RESULT: PARTIAL\nreason: time ran out\nLOADED: none (time)'; } > "$WORK/clock/k2.jsonl"
+{ meta k2; user brief; user "go on" 2026-12-08T10:03:00.000Z; say $'RESULT: PARTIAL (time)\nLOADED: none (time)'; } > "$WORK/clock/k2.jsonl"
+# Tightened to the methods (review of e9f75ea): time named outside the RESULT line is no PARTIAL (time); "mins" and
+# "minutes in total" are no elapsed-time guess (clock.jq); the LOADED field of an earlier message counts when the final
+# message has none (loaded.jq takes the last assistant text with "LOADED:").
+{ meta k5; user brief; think "10 mins in; 30 minutes in total for the grid" 2026-12-08T10:05:00.000Z
+  say $'RESULT: PARTIAL (scope)\nnote: the time limit was near'; } > "$WORK/clock/k5.jsonl"
+{ meta k6; user brief; say $'LOADED: alpha (not loaded: time)' 2026-12-08T10:05:00.000Z; say "RESULT: DONE"; } > "$WORK/clock/k6.jsonl"
 { meta k3; user brief; say $'RESULT: DONE\nLOADED: alpha\nVERIFY: ok'; } > "$WORK/clock/k3.jsonl"
 { meta k4 design; user brief; say "RESULT: DONE"; } > "$WORK/clock/k4.jsonl"
 PI_SESSIONS_DIR="$WORK/clock" bash "$RETRO/index.sh" "$WORK/clock.tsv" >/dev/null 2>&1
 PI_SESSIONS_DIR="$WORK/clock" bash "$RETRO/clock.sh" "$WORK/clock.tsv" >"$WORK/clock.log" 2>&1; st=$?
 [ "$st" -eq 0 ] && ok "clock exits 0" || { no "clock exit $st"; cat "$WORK/clock.log"; }
-grep -q '^loaded_time: 2 of 3 final LOADED fields name time' "$WORK/clock.log" && ok "clock loaded_time 2 of 3" || no "clock loaded_time: $(grep loaded_time "$WORK/clock.log")"
+grep -q '^loaded_time: 3 of 4 final LOADED fields name time' "$WORK/clock.log" && ok "clock loaded_time 3 of 4" || no "clock loaded_time: $(grep loaded_time "$WORK/clock.log")"
 grep -q '^partial_time_early: 1 of 2 ' "$WORK/clock.log" && ok "clock partial_time_early 1 of 2" || no "clock partial_time_early: $(grep partial_time "$WORK/clock.log")"
+grep -q '^partial_time_early_8min: 1 of 2 ' "$WORK/clock.log" && ok "clock partial_time_early_8min 1 of 2" || no "clock 8min: $(grep 8min "$WORK/clock.log")"
 grep -q '^guess_statements: 2 in 1 sessions; above 1.5x 2, 0.67-1.5x 0, below 0.67x 0$' "$WORK/clock.log" && ok "clock guess statements" || no "clock guesses: $(grep guess_st "$WORK/clock.log")"
 grep -q '^guess_ratio_median: 2.50x$' "$WORK/clock.log" && ok "clock median 2.50x" || no "clock median: $(grep median "$WORK/clock.log")"
 PI_SESSIONS_DIR="$WORK/clock" bash "$RETRO/clock.sh" "$WORK/missing.tsv" >/dev/null 2>&1 && no "clock with a missing TSV exits 0" || ok "clock with a missing TSV exits nonzero"
@@ -353,6 +381,12 @@ for want in 'ui_sessions: 1 roots' 'ui_edits_no_design_skill: 2 of 4 (50%)' 'wor
   'ui_edit_notes: 1 roots; followed by a design or design-builder launch: 1' 'actor root: 2 UI edits in 1 sessions with edits; 0 of those'; do
   grep -qF "$want" "$WORK/ui.log" && ok "ui-edits: $want" || { no "ui-edits: want [$want]"; cat "$WORK/ui.log"; }
 done
+# An unreadable root and its child are named as dropped, and the script exits 1 (review of e9f75ea, note 3).
+mkdir -p "$WORK/ui-bad/p"; cp "$WORK/ui/p/"*_root.jsonl "$WORK/ui/p/"*_worker.jsonl "$WORK/ui-bad/p/"
+printf '{"type":"message","broken\n' >> "$WORK/ui-bad/p/2026-12-01T10-00-00-000Z_root.jsonl"
+PI_SESSIONS_DIR="$WORK/ui-bad" bash "$RETRO/ui-edits.sh" 2026-11-08 >"$WORK/ui-bad.log" 2>&1; st=$?
+[ "$st" -eq 1 ] && grep -q '^dropped_sessions: 2$' "$WORK/ui-bad.log" && grep -q '^dropped: .*_root.jsonl (unreadable, a root)$' "$WORK/ui-bad.log" \
+  && grep -q '^dropped: .*_worker.jsonl (child of unreadable root ' "$WORK/ui-bad.log" && ok "ui-edits names an unreadable root and its dropped child" || { no "ui-edits dropped sessions (exit $st)"; cat "$WORK/ui-bad.log"; }
 
 echo "----"
 [ "$FAILS" -eq 0 ] && { echo "retro tests: PASS"; exit 0; } || { echo "retro tests: $FAILS failure(s)"; exit 1; }

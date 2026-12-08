@@ -6,10 +6,11 @@
 # <skill>/SKILL.md read whose result holds a markdown heading, or a read of one file under
 # skills/<skill>/references/ whose returned lines match that file on disk. Paths in call arguments alone
 # do not count (a read can fail, be cut by the tool-result cap, or name a template).
-# Tool-result text is matched also after decoding its JSON-escaped string literals (two levels, as
+# Error results never count. Tool-result text is matched also after decoding its JSON-escaped string literals (two levels, as
 # pi-better-skills' skill-load-evidence.ts). Two more sources put the whole body in front of the model and count
 # (design-routing spec Part 3): an owner /skill:name custom message (customType "skill", details.skills[].name),
 # and a <skill name="..."> block, closed by a </skill> line, in a user message (inject-skills).
+# Those two go to skills_injected, not skills_returned, so skills_returned and skill_count keep the baseline meaning.
 # Columns after file: skill_context and skill_probes (spec Part 6 row 1, routing-options.md F3 and F4), and the
 # columns read from customType "design-routing" records (spec Part 6 "Records"; see README).
 # Passes come from the report artifact the final RESULT message names; the final message itself
@@ -27,7 +28,7 @@ rg -l -m1 '"customType":"pi-subagents_launch_metadata".*"agent":"design(-builder
 [ $? -le 1 ] || { echo "index: session search failed in $SESSIONS" >&2; exit 1; }
 # rg walks folders in parallel, so its file order changes between runs. Sort for a stable row order.
 sort -o "$LIST" "$LIST"
-printf 'start\tagent\tmodel\tbytes\tturns\tuser_msgs\tpeak_ctx\tout_tok\tcost\tdur_min\terrors\tbrowser_cmds\tskills_returned\tskill_count\tasks\tpasses_applied\tpasses_na\tpasses\tresult\ttitle\tfile\tskill_context\tskill_probes\trouting_notes\trows_fired\trows_loaded\tclaim_notes\tclaim_notes_fixed\tfinal_only_claims\n' > "$OUT" \
+printf 'start\tagent\tmodel\tbytes\tturns\tuser_msgs\tpeak_ctx\tout_tok\tcost\tdur_min\terrors\tbrowser_cmds\tskills_returned\tskill_count\tasks\tpasses_applied\tpasses_na\tpasses\tresult\ttitle\tfile\tskill_context\tskill_probes\trouting_notes\trows_fired\trows_loaded\tclaim_notes\tclaim_notes_fixed\tfinal_only_claims\tskills_injected\n' > "$OUT" \
   || { echo "index: cannot write $OUT" >&2; exit 1; }
 PARSE_FAILS=0
 # A reference read counts when at least 3 of its returned lines (8 or more characters; first 40) are lines of
@@ -68,7 +69,8 @@ while read -r f; do
     def raw_text_of: [.message.content[]? | select(.type=="text") | .text] | join("\n");
     def text_of: raw_text_of | with_decoded;
     def user_text: .message.content | if type=="string" then . else ([.[]? | select(.type=="text") | .text] | join("\n")) end;
-    def pass_name: sub("[ (].*$";"");
+    # Spec R8: entries joined by " / " name several skills; a name is the text before the first space or "(".
+    def pass_names: split(" / ")[] | sub("^\\s+";"") | sub("[ (].*$";"") | select(. != "");
     # A section: a markdown heading followed by a body line (a heading list holds no section).
     def holds_section: split("\n") | map(sub("^[0-9]+[:-]";"")) | (map(test("^#{2,6} \\S")) | index(true)) as $h
       | $h != null and (.[($h+1):] | any(test("\\S") and (test("^#{1,6} ") | not) and (. != "--")));
@@ -89,16 +91,20 @@ while read -r f; do
     | ([ $calls[] | select(.name=="ask_user") ] | length
        + ([ $calls[] | select(.name=="codemode") | (.arguments.code // "") | scan("tools\\.ask_user\\s*\\(") ] | length)) as $asks
     # Every pair of adjacent "---" lines, so a body rule cannot hide the next skill'"'"'s frontmatter.
-    | ([ results[] | text_of | split("\n") as $l | [range(0; $l|length) | select($l[.]=="---")] as $fx
+    # Error results never count (design-routing spec Part 3, P-E2), in every rule.
+    | ([ ok_results[] | text_of | split("\n") as $l | [range(0; $l|length) | select($l[.]=="---")] as $fx
          | range(0; ($fx|length)-1) as $k | $l[($fx[$k]+1):$fx[$k+1]] | join("\n")
          | select(test("(^|\n)description:")) | capture("(^|\n)name: *(?<n>[A-Za-z0-9._-]+) *(\n|$)")?.n ]) as $fm
     # Also a "name:" line directly followed by "description:" (a fence glued to other output, a cut result).
-    | ([ results[] | text_of | split("\n") as $l | range(0; ($l|length)-1) as $i
+    | ([ ok_results[] | text_of | split("\n") as $l | range(0; ($l|length)-1) as $i
          | select(($l[$i]|test("^name: *[A-Za-z0-9._-]+ *$")) and ($l[$i+1]|test("^description:")))
          | $l[$i] | sub("^name: *";"") | sub(" *$";"") ]) as $pair
-    | ([ ok_results[] | select(text_of | holds_section)
+    # The folder of the SKILL.md path names the skill only when the result holds no "name:" line of another skill
+    # (a skill folder can differ from its frontmatter name).
+    | ([ ok_results[] | (text_of) as $t | select($t | holds_section)
+         | ([ $t | scan("(?m)^name: *([A-Za-z0-9._-]+) *$") | .[0] ] | unique) as $named
          | ($argsById[.message.toolCallId] // "") | [scan("(?:^|/)([A-Za-z0-9._-]+)/SKILL\\.md") | .[0]] | unique
-         | select(length==1) | .[0] ]) as $sec
+         | select(length==1) | .[0] | select(. as $d | ($named | length) == 0 or ($named | index($d))) ]) as $sec
     # An owner /skill:name command: a custom_message of customType "skill".
     | ([ .[] | select(.type=="custom_message" and .customType=="skill") | .details.skills[]?.name | select(type=="string") ]) as $owner
     # An injected skill: a line that opens <skill name="x"> in a user message, closed by a later </skill> line.
@@ -106,7 +112,10 @@ while read -r f; do
          | range(0; $l|length) as $i | select($l[$i] | test("^<skill name=\"[A-Za-z0-9._-]+\""))
          | select($l[($i+1):] | index(["</skill>"]) != null)
          | $l[$i] | capture("^<skill name=\"(?<n>[A-Za-z0-9._-]+)\"").n ]) as $inj
-    | (($fm + $pair + $sec + $owner + $inj + ($refs | split(",") | map(select(. != "")))) | unique) as $sk
+    # skills_returned keeps the tool-result definition of the baseline; skills_injected holds owner and injected skills.
+    | (($fm + $pair + $sec + ($refs | split(",") | map(select(. != "")))) | unique) as $sk
+    | (($owner + $inj) | unique) as $skInj
+    | (($sk + $skInj) | unique) as $ev
     # pi-better-skills marks a SKILL.md read it handled with <skill_context><skill_dir>.../<name></skill_dir>.
     | ([ ok_results[] | raw_text_of | scan("<skill_dir>[^<\n]*/([A-Za-z0-9._-]+)</skill_dir>") | .[0] ] | unique) as $ctx
     # A probe: an ls, find, wc or test call on a path under a skills folder (routing-options.md F4).
@@ -119,7 +128,7 @@ while read -r f; do
     | ($rep | passes_of) as $ps
     | ($final | result_of) as $res
     | ([ $rec[] | select(.kind=="fact") | .facts.traces[]? | {level, skill} ] | unique) as $fired
-    | ([ $ps[] | select(.status=="applied") | .pass | pass_name | select(. as $p | $sk | index($p) | not) ] | unique) as $unsup
+    | ([ $ps[] | select(.status=="applied") | .pass | pass_names | select(. as $p | $ev | index($p) | not) ] | unique) as $unsup
     # A claim note is fixed when no name it flagged (the last flagged report or final fact before it) is still an
     # applied entry without its skill text at the end of the session.
     | ([ to_entries[] | select(.value.type=="custom" and .value.customType=="design-routing") ]) as $recIx
@@ -136,9 +145,9 @@ while read -r f; do
         ($ctx|join(",")), $probes,
         ([ $notes[] | select(.noteKind=="level" or .noteKind=="trigger") ] | length),
         ([ $fired[] | "\(.level):\(.skill)" ] | join(";")),
-        ([ $fired[] | select(.skill as $s | $sk | index($s)) | "\(.level):\(.skill)" ] | join(";")),
+        ([ $fired[] | select(.skill as $s | $ev | index($s)) | "\(.level):\(.skill)" ] | join(";")),
         ([ $notes[] | select(.noteKind=="claim") ] | length), $fixed,
-        ([ $rec[] | select(.kind=="fact") | .facts.final.flagged[]? ] | unique | length) ] | @tsv' "$f" 2>"${ERRLOG:-/dev/null}" \
+        ([ $rec[] | select(.kind=="fact") | .facts.final.flagged[]? ] | unique | length), ($skInj|join(",")) ] | @tsv' "$f" 2>"${ERRLOG:-/dev/null}" \
     || { printf 'PARSE_FAIL\t%s\n' "$f"; PARSE_FAILS=$((PARSE_FAILS+1)); }
 done < "$LIST" >> "$OUT" || { echo "index: cannot write $OUT" >&2; exit 1; }
 echo "index: $(($(wc -l < "$OUT") - 1)) sessions -> $OUT"
