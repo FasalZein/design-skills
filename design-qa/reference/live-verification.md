@@ -4,7 +4,7 @@ Pass conditions, state/viewport matrices, N-A rules, and the completion criterio
 
 ## Setup
 
-The official CLI uses Chrome by default. Screenshots count only from the Chrome engine. On a machine whose default engine is not Chrome (for example Lightpanda in `~/.agent-browser/config.json`), run the same commands with `AGENT_BROWSER_ENGINE=chrome` on every call, or use a wrapper such as `agent-browser-chrome`. Keep one engine for the whole session.
+The official CLI uses Chrome by default. Screenshots count only from the Chrome engine. On a machine whose default engine is not Chrome, run the same commands with `AGENT_BROWSER_ENGINE=chrome` on every call: an engine given on one call is not kept for the next. Keep one engine for the whole session. For a page behind a login, follow the machine's browser-checks skill before the commands below.
 
 ```bash
 agent-browser skills get core        # load the CLI workflow reference
